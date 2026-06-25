@@ -3,334 +3,273 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GEOINT Dark — Ruta Agencias Automotrices · San Francisco Coaxusco</title>
+  <title>GEOINT Dark — Oportunidades Automotrices · San Francisco Coaxusco</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
-      --bg: #0a0e14;
-      --panel: #121820;
-      --panel2: #1a2230;
-      --border: #2a3544;
-      --text: #dce6f0;
-      --muted: #7d8fa3;
-      --accent: #3dffa8;
-      --route: #00e5ff;
-      --start: #ff4757;
-      --marker: #ffa502;
-      --grid: rgba(61,255,168,0.06);
+      --bg:#0a0e14; --panel:#121820; --panel2:#1a2230; --border:#2a3544;
+      --text:#dce6f0; --muted:#7d8fa3; --accent:#3dffa8; --route:#00e5ff;
+      --route-car:#a78bfa; --start:#ff4757; --marker:#ffa502;
+      --alta:#ff6b6b; --media:#f0b429; --grid:rgba(61,255,168,0.06);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: "SF Mono", "Cascadia Code", "Fira Code", ui-monospace, monospace;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-      font-size: 13px;
-    }
-    header {
-      padding: 1.1rem 1.4rem;
-      border-bottom: 1px solid var(--border);
-      background: linear-gradient(180deg, #0f1520 0%, var(--bg) 100%);
-      position: relative;
-      overflow: hidden;
-    }
-    header::before {
-      content: "";
-      position: absolute; inset: 0;
-      background: repeating-linear-gradient(0deg, transparent, transparent 2px, var(--grid) 2px, var(--grid) 4px);
-      pointer-events: none;
-    }
-    header h1 {
-      font-size: 1.05rem; font-weight: 700; letter-spacing: 0.12em;
-      text-transform: uppercase; color: var(--accent);
-    }
-    header .sub { color: var(--muted); font-size: 0.78rem; margin-top: 0.3rem; letter-spacing: 0.04em; }
-    header .coords { color: var(--route); font-size: 0.72rem; margin-top: 0.2rem; }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-      gap: 0.6rem;
-      padding: 0.85rem 1.4rem;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-    }
-    .kpi {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 0.55rem 0.75rem;
-    }
-    .kpi .lbl { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
-    .kpi .val { font-size: 1.25rem; font-weight: 700; margin-top: 0.1rem; color: var(--accent); }
-    .kpi .val.cyan { color: var(--route); }
-    .kpi .val.red { color: var(--start); }
-    .layout {
-      display: grid;
-      grid-template-columns: 1fr 300px;
-      min-height: 540px;
-    }
-    #map {
-      height: 540px;
-      width: 100%;
-      background: #0d1117;
-      border-bottom: 1px solid var(--border);
-    }
-    .sidebar {
-      background: var(--panel);
-      border-left: 1px solid var(--border);
-      padding: 0.9rem;
-      overflow-y: auto;
-      max-height: 540px;
-    }
-    .sidebar h3 {
-      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em;
-      color: var(--accent); margin-bottom: 0.55rem; padding-bottom: 0.3rem;
-      border-bottom: 1px solid var(--border);
-    }
-    .sidebar p { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.85rem; }
-    .sidebar p strong { color: var(--text); }
-    .legend-item {
-      display: flex; align-items: center; gap: 0.45rem;
-      margin-bottom: 0.4rem; font-size: 0.75rem;
-    }
-    .swatch {
-      width: 14px; height: 14px; border-radius: 2px; flex-shrink: 0;
-      border: 1px solid rgba(255,255,255,0.15);
-    }
-    .swatch.start { background: var(--start); box-shadow: 0 0 8px var(--start); }
-    .swatch.stop { background: var(--marker); box-shadow: 0 0 6px var(--marker); }
-    .swatch.route { background: var(--route); height: 3px; box-shadow: 0 0 6px var(--route); }
-    .stops-list { list-style: none; margin-top: 0.75rem; }
-    .stops-list li {
-      font-size: 0.72rem; padding: 0.35rem 0;
-      border-bottom: 1px solid var(--border);
-      display: flex; gap: 0.4rem; align-items: flex-start;
-    }
-    .stops-list .num {
-      background: var(--panel2); border: 1px solid var(--border);
-      border-radius: 3px; min-width: 1.4rem; text-align: center;
-      font-weight: 700; color: var(--marker); font-size: 0.68rem; padding: 0.1rem 0;
-    }
-    .stops-list .num.start-num { color: var(--start); border-color: var(--start); }
-    .section { padding: 1.1rem 1.4rem; border-bottom: 1px solid var(--border); }
-    .section h2 {
-      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em;
-      color: var(--accent); margin-bottom: 0.75rem;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
-    th, td { padding: 0.5rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 500; text-transform: uppercase; font-size: 0.65rem; letter-spacing: 0.06em; }
-    tr:hover td { background: rgba(0,229,255,0.04); }
-    a { color: var(--route); text-decoration: none; }
-    a:hover { text-decoration: underline; color: var(--accent); }
-    .popup-link { margin-top: 0.45rem; font-size: 0.72rem; }
-    .gmaps-btn {
-      display: inline-block; margin-top: 0.5rem; padding: 0.35rem 0.65rem;
-      background: var(--panel2); border: 1px solid var(--border); border-radius: 4px;
-      font-size: 0.7rem; color: var(--route); letter-spacing: 0.03em;
-    }
-    .gmaps-btn:hover { border-color: var(--route); text-decoration: none; }
-    .stops-list a { font-size: 0.68rem; margin-left: auto; white-space: nowrap; }
-    .notes { padding: 0.9rem 1.4rem 1.5rem; font-size: 0.7rem; color: var(--muted); }
-    .leaflet-popup-content-wrapper {
-      background: var(--panel); color: var(--text);
-      border: 1px solid var(--border); border-radius: 4px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.6); font-family: inherit;
-    }
-    .leaflet-popup-tip { background: var(--panel); }
-    .leaflet-popup-content { margin: 0.65rem 0.75rem; font-size: 0.78rem; }
-    .popup-title { font-weight: 700; color: var(--accent); margin-bottom: 0.3rem; }
-    .popup-row { color: var(--muted); margin-bottom: 0.15rem; }
-    .popup-row span { color: var(--text); }
-    .num-marker {
-      background: var(--marker); color: #0a0e14; font-weight: 800;
-      border: 2px solid #fff; border-radius: 50%; text-align: center;
-      font-size: 11px; line-height: 22px; width: 24px; height: 24px;
-      box-shadow: 0 0 10px rgba(255,165,2,0.5);
-    }
-    .num-marker.start {
-      background: var(--start); color: #fff;
-      box-shadow: 0 0 12px rgba(255,71,87,0.6); width: 28px; height: 28px; line-height: 24px;
-    }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
-      .sidebar { max-height: none; border-left: none; border-top: 1px solid var(--border); }
-      #map { height: 380px; }
-    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:"SF Mono","Cascadia Code",ui-monospace,monospace;background:var(--bg);color:var(--text);line-height:1.55;font-size:13px}
+    header{padding:1.1rem 1.4rem;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#0f1520,var(--bg));position:relative;overflow:hidden}
+    header::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,var(--grid) 2px,var(--grid) 4px);pointer-events:none}
+    header h1{font-size:1.05rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+    header .sub{color:var(--muted);font-size:.78rem;margin-top:.3rem}
+    header .coords{color:var(--route);font-size:.72rem;margin-top:.2rem}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.55rem;padding:.85rem 1.4rem;background:var(--panel);border-bottom:1px solid var(--border)}
+    .kpi{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:.5rem .7rem}
+    .kpi .lbl{font-size:.6rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+    .kpi .val{font-size:1.15rem;font-weight:700;margin-top:.1rem;color:var(--accent)}
+    .kpi .val.cyan{color:var(--route)}.kpi .val.purple{color:var(--route-car)}
+    .kpi .val.alta{color:var(--alta)}.kpi .val.media{color:var(--media)}
+    .route-tabs{display:flex;gap:.5rem;padding:.7rem 1.4rem;background:var(--panel);border-bottom:1px solid var(--border)}
+    .tab{padding:.45rem .9rem;border:1px solid var(--border);border-radius:4px;background:var(--bg);color:var(--muted);cursor:pointer;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;font-family:inherit}
+    .tab:hover{border-color:var(--accent);color:var(--text)}
+    .tab.active{border-color:var(--accent);color:var(--accent);box-shadow:0 0 12px rgba(61,255,168,.15)}
+    .tab.car.active{border-color:var(--route-car);color:var(--route-car);box-shadow:0 0 12px rgba(167,139,250,.15)}
+    .layout{display:grid;grid-template-columns:1fr 310px;min-height:540px}
+    #map{height:540px;width:100%;background:#0d1117}
+    .sidebar{background:var(--panel);border-left:1px solid var(--border);padding:.9rem;overflow-y:auto;max-height:540px}
+    .sidebar h3{font-size:.65rem;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin-bottom:.5rem;padding-bottom:.3rem;border-bottom:1px solid var(--border)}
+    .sidebar p{font-size:.76rem;color:var(--muted);margin-bottom:.75rem}
+    .sidebar p strong{color:var(--text)}
+    .legend-item{display:flex;align-items:center;gap:.45rem;margin-bottom:.35rem;font-size:.73rem}
+    .swatch{width:14px;height:14px;border-radius:2px;flex-shrink:0;border:1px solid rgba(255,255,255,.15)}
+    .swatch.start{background:var(--start);box-shadow:0 0 8px var(--start)}
+    .swatch.stop{background:var(--marker)}
+    .swatch.route-foot{background:var(--route);height:3px}
+    .swatch.route-car{background:var(--route-car);height:3px}
+    .stops-list{list-style:none;margin-top:.5rem}
+    .stops-list li{font-size:.7rem;padding:.3rem 0;border-bottom:1px solid var(--border);display:flex;gap:.35rem;align-items:flex-start}
+    .stops-list .num{background:var(--panel2);border:1px solid var(--border);border-radius:3px;min-width:1.3rem;text-align:center;font-weight:700;color:var(--marker);font-size:.65rem}
+    .stops-list .num.start-num{color:var(--start);border-color:var(--start)}
+    .badge{display:inline-block;padding:.1rem .35rem;border-radius:3px;font-size:.6rem;font-weight:700}
+    .badge.alta{background:rgba(255,107,107,.2);color:var(--alta)}
+    .badge.media{background:rgba(240,180,41,.2);color:var(--media)}
+    .badge.pie{background:rgba(0,229,255,.12);color:var(--route)}
+    .badge.auto{background:rgba(167,139,250,.15);color:var(--route-car)}
+    .section{padding:1rem 1.4rem;border-bottom:1px solid var(--border)}
+    .section h2{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin-bottom:.7rem}
+    table{width:100%;border-collapse:collapse;font-size:.72rem}
+    th,td{padding:.45rem .55rem;text-align:left;border-bottom:1px solid var(--border)}
+    th{color:var(--muted);font-weight:500;text-transform:uppercase;font-size:.62rem;letter-spacing:.05em}
+    tr:hover td{background:rgba(0,229,255,.04)}
+    a{color:var(--route);text-decoration:none}a:hover{text-decoration:underline;color:var(--accent)}
+    .popup-link{margin-top:.4rem;font-size:.7rem}
+    .num-marker{background:var(--marker);color:#0a0e14;font-weight:800;border:2px solid #fff;border-radius:50%;text-align:center;font-size:11px;line-height:22px;width:24px;height:24px;box-shadow:0 0 10px rgba(255,165,2,.5)}
+    .num-marker.start{background:var(--start);color:#fff;box-shadow:0 0 12px rgba(255,71,87,.6);width:28px;height:28px;line-height:24px}
+    .leaflet-popup-content-wrapper{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:4px;font-family:inherit}
+    .leaflet-popup-tip{background:var(--panel)}
+    .popup-title{font-weight:700;color:var(--accent);margin-bottom:.25rem}
+    .popup-row{color:var(--muted);font-size:.74rem;margin-bottom:.1rem}.popup-row span{color:var(--text)}
+    .notes{padding:.85rem 1.4rem 1.4rem;font-size:.68rem;color:var(--muted)}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}.sidebar{max-height:none;border-left:none;border-top:1px solid var(--border)}#map{height:360px}}
   </style>
 </head>
 <body>
 
 <header>
-  <h1>◈ GEOINT Dark · Ruta Peatonal Agencias Automotrices</h1>
+  <h1>◈ GEOINT Dark · Mapa de Oportunidades Automotrices</h1>
   <p class="sub">San Francisco Coaxusco, Metepec · Estado de México · CP 52158</p>
-  <p class="coords">ORIGEN: Av. Lic. Benito Juárez García 19 · 19.26500, -99.62500 · <a href="https://www.google.com/maps/search/Av.+Lic.+Benito+Ju%C3%A1rez+Garc%C3%ADa+19+San+Francisco+Coaxusco+52158" target="_blank" rel="noopener">Google Maps</a></p>
+  <p class="coords">ORIGEN: Av. Lic. Benito Juárez García 19 · 19.26500, -99.62500 ·
+    <a href="https://www.google.com/maps/search/Av.+Lic.+Benito+Ju%C3%A1rez+Garc%C3%ADa+19+San+Francisco+Coaxusco+52158" target="_blank" rel="noopener">Google Maps</a>
+  </p>
 </header>
 
 <div class="kpis">
-  <div class="kpi"><div class="lbl">Agencias en ruta</div><div class="val">9</div></div>
-  <div class="kpi"><div class="lbl">Distancia total</div><div class="val cyan">4,907 m</div></div>
-  <div class="kpi"><div class="lbl">Tiempo caminando</div><div class="val cyan">~58.8 min</div></div>
-  <div class="kpi"><div class="lbl">Corredor</div><div class="val" style="font-size:0.85rem">Av. Estado de México</div></div>
-  <div class="kpi"><div class="lbl">Velocidad ref.</div><div class="val" style="font-size:0.85rem">5 km/h peatonal</div></div>
-  <div class="kpi"><div class="lbl">Navegación</div><div class="val" style="font-size:0.78rem"><a href="#" id="gmaps-route-link">Ruta completa →</a></div></div>
+  <div class="kpi"><div class="lbl">OSM detectados</div><div class="val">32</div></div>
+  <div class="kpi"><div class="lbl">Oportunidades A+M</div><div class="val">26</div></div>
+  <div class="kpi"><div class="lbl">Prioridad alta</div><div class="val alta">14</div></div>
+  <div class="kpi"><div class="lbl">Prioridad media</div><div class="val media">12</div></div>
+  <div class="kpi"><div class="lbl">Ruta A · a pie</div><div class="val cyan">11 pts</div></div>
+  <div class="kpi"><div class="lbl">Ruta B · auto</div><div class="val purple">13 pts</div></div>
+  <div class="kpi"><div class="lbl">Dist. pie</div><div class="val cyan">10,593 m</div></div>
+  <div class="kpi"><div class="lbl">Dist. auto</div><div class="val purple">20,644 m</div></div>
+</div>
+
+<div class="route-tabs">
+  <button class="tab active" id="tab-foot" onclick="switchRoute('foot')">A · Visita a pie · 11 agencias · ~127.0 min</button>
+  <button class="tab car" id="tab-car" onclick="switchRoute('car')">B · Visita en auto · 13 agencias · ~31.0 min</button>
+  <a class="tab" id="gmaps-route-link" href="#" target="_blank" rel="noopener" style="margin-left:auto;text-decoration:none">↗ Ruta en Google Maps</a>
 </div>
 
 <div class="layout">
   <div id="map"></div>
-  <aside class="sidebar">
-    <h3>Resumen ejecutivo</h3>
-    <p>
-      Desde <strong>Av. Lic. Benito Juárez García 19</strong> (San Francisco Coaxusco) se detectaron
-      <strong>32 concesionarios</strong> en radio 3.5 km (OSM/Overpass). Para una visita peatonal viable
-      se seleccionaron <strong>9 agencias</strong> del <strong>corredor Av. Estado de México</strong>
-      (Metepec–Toluca): marcas premium y volumen en línea continua, sin rodeos a Vialidad Metepec ni
-      Nissan Díaz Mirón.
-    </p>
-    <p>
-      Ruta optimizada <strong>sur → norte</strong> por el corredor: Mercedes-Benz HAUS → VW/SEAT →
-      Volvo → coreanos/europeos → Honda/Ford → Mitsubishi. Recorrido total
-      <strong>4,907 m (~58.8 min)</strong> a pie.
-    </p>
+  <aside class="sidebar" id="sidebar">
+    <h3 id="sidebar-title">Ruta A — Visita a pie</h3>
+    <p id="sidebar-desc"></p>
     <h3>Leyenda</h3>
-    <div class="legend-item"><span class="swatch start"></span> Punto de inicio (0)</div>
-    <div class="legend-item"><span class="swatch stop"></span> Parada numerada (agencia)</div>
-    <div class="legend-item"><span class="swatch route"></span> Ruta peatonal OSRM</div>
-    <h3 style="margin-top:0.85rem">Orden de visita</h3>
+    <div class="legend-item"><span class="swatch start"></span> Punto de inicio</div>
+    <div class="legend-item"><span class="swatch stop"></span> Parada numerada</div>
+    <div class="legend-item"><span class="swatch route-foot" id="leg-route-foot"></span> Ruta peatonal OSRM</div>
+    <div class="legend-item"><span class="swatch route-car" id="leg-route-car" style="display:none"></span> <span id="leg-route-car-lbl" style="display:none">Ruta vehicular OSRM</span></div>
+    <div class="legend-item"><span class="badge alta">Alta</span> <span class="badge media">Media</span> prioridad comercial</div>
+    <h3 style="margin-top:.75rem">Orden de visita</h3>
     <ul class="stops-list" id="sidebar-stops"></ul>
   </aside>
 </div>
 
 <div class="section">
-  <h2>Paradas ordenadas — detalle táctico</h2>
+  <h2>Inventario completo de oportunidades — prioridad Alta y Media</h2>
   <table>
-    <thead>
-      <tr>
-        <th>#</th><th>Agencia</th><th>Marca</th><th>Dirección</th>
-        <th>Coordenadas</th><th>Tramo anterior</th><th>Tiempo tramo</th><th>Google Maps</th>
-      </tr>
-    </thead>
-    <tbody id="stops-table"></tbody>
+    <thead><tr>
+      <th>#</th><th>Agencia</th><th>Marca</th><th>Prioridad</th><th>Modo</th>
+      <th>Dist. origen</th><th>Dirección</th><th>Coords</th><th>Google Maps</th>
+    </tr></thead>
+    <tbody id="inventory-table"></tbody>
+  </table>
+</div>
+
+<div class="section">
+  <h2 id="route-table-title">Paradas Ruta A — detalle táctico</h2>
+  <table>
+    <thead><tr>
+      <th>#</th><th>Agencia</th><th>Marca</th><th>Prioridad</th><th>Dirección</th>
+      <th>Coords</th><th>Tramo</th><th>Tiempo</th><th>Google Maps</th>
+    </tr></thead>
+    <tbody id="route-table"></tbody>
   </table>
 </div>
 
 <div class="notes">
-  <strong>Fuentes y criterios:</strong> OpenStreetMap (Overpass API, shop=car) · Geocodificación CP 52158 (Nominatim) ·
-  Ruta peatonal OSRM foot profile · Excluidos: talleres, refaccionarias, autolavados, lotes sin nombre, seminuevos aislados,
-  puntos &gt;1.5 km fuera del corredor principal. Coordenadas de inicio: aproximación por CP (Benito Juárez García 19 no indexado en OSM).
-  Validar en campo antes de navegación.
+  <strong>Fuentes:</strong> OSM/Overpass (shop=car, radio 3.5 km) · 32 nodos brutos → 28 con nombre válido → 26 Alta+Media.
+  Excluidos: talleres, refaccionarias, autolavados, seminuevos aislados, puntos sin nombre.
+  <strong>Ruta A</strong> (≤1.2 km): corredor Av. Estado de México + extensiones Mini/Toyota.
+  <strong>Ruta B</strong> (&gt;1.2 km): BMW Izar, Nissan Díaz Mirón, Audi/Volvo Vialidad, Chevrolet cluster norte, Kia/NISSAN sur, GMC/BAIC este, Ford Sánchez.
+  Prioridad: scoring por marca premium/volumen/expansión + proximidad + señales OSM. Validar en campo.
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const ROUTE = [
-  {"name":"Punto de inicio","brand":"INICIO","lat":19.265,"lon":-99.625,"addr":"Av. Lic. Benito Juárez García 19, San Francisco Coaxusco, 52158, Méx.","walk_from_prev_m":0,"walk_from_prev_min":0,"coord":"19.26500, -99.62500","maps":"https://www.google.com/maps/search/Av.+Lic.+Benito+Ju%C3%A1rez+Garc%C3%ADa+19+San+Francisco+Coaxusco+52158"},
-  {"name":"Mercedes-Benz HAUS","brand":"Mercedes-Benz","lat":19.2604479,"lon":-99.6271387,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":739,"walk_from_prev_min":8.9,"coord":"19.26045, -99.62714","maps":"https://www.google.com/maps/search/Mercedes-Benz+HAUS+Av+Estado+de+M%C3%A9xico+Metepec"},
-  {"name":"Volkswagen Metepec","brand":"Volkswagen","lat":19.2625277,"lon":-99.6300996,"addr":"Av. Estado de México s/n, Metepec, Edo. Méx.","walk_from_prev_m":565,"walk_from_prev_min":6.8,"coord":"19.26253, -99.63010","maps":"https://www.google.com/maps/search/Volkswagen+Metepec+Av+Estado+de+M%C3%A9xico"},
-  {"name":"SEAT Metepec","brand":"SEAT","lat":19.2631417,"lon":-99.6304396,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":309,"walk_from_prev_min":3.7,"coord":"19.26314, -99.63044","maps":"https://www.google.com/maps/search/SEAT+Metepec+Av+Estado+de+M%C3%A9xico"},
-  {"name":"Volvo Metepec","brand":"Volvo","lat":19.26838,"lon":-99.62787,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":1339,"walk_from_prev_min":16.1,"coord":"19.26838, -99.62787","maps":"https://www.google.com/maps/search/Volvo+Metepec+Av+Estado+de+M%C3%A9xico"},
-  {"name":"Hyundai Metepec","brand":"Hyundai","lat":19.26835,"lon":-99.62817,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":741,"walk_from_prev_min":8.9,"coord":"19.26835, -99.62817","maps":"https://www.google.com/maps/search/Hyundai+Metepec+Av+Estado+de+M%C3%A9xico"},
-  {"name":"Renault Metepec","brand":"Renault","lat":19.26939,"lon":-99.62894,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":227,"walk_from_prev_min":2.7,"coord":"19.26939, -99.62894","maps":"https://www.google.com/maps/search/Renault+Metepec+Av+Estado+de+M%C3%A9xico"},
-  {"name":"Honda Metepec","brand":"Honda","lat":19.27004,"lon":-99.62949,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":666,"walk_from_prev_min":8.0,"coord":"19.27004, -99.62949","maps":"https://www.google.com/maps/search/Honda+Metepec+Av+Estado+de+M%C3%A9xico"},
-  {"name":"Ford Metepec","brand":"Ford","lat":19.27017,"lon":-99.62996,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":60,"walk_from_prev_min":0.7,"coord":"19.27017, -99.62996","maps":"https://www.google.com/maps/search/Ford+Metepec+Av+Estado+de+M%C3%A9xico"},
-  {"name":"Mitsubishi Metepec","brand":"Mitsubishi","lat":19.27206,"lon":-99.63076,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":262,"walk_from_prev_min":3.1,"coord":"19.27206, -99.63076","maps":"https://www.google.com/maps/search/Mitsubishi+Metepec+Av+Estado+de+M%C3%A9xico"}
-];
-const ROUTE_GEOM = {"coordinates": [[-99.625004, 19.264949], [-99.626401, 19.265052], [-99.626474, 19.265061], [-99.626561, 19.265083], [-99.626572, 19.264962], [-99.62659, 19.264677], [-99.626618, 19.264302], [-99.626636, 19.263927], [-99.626657, 19.263577], [-99.626682, 19.263217], [-99.626701, 19.262943], [-99.626706, 19.262872], [-99.626737, 19.26249], [-99.626822, 19.261395], [-99.626834, 19.261293], [-99.626849, 19.261162], [-99.626889, 19.260607], [-99.626894, 19.260543], [-99.626921, 19.260268], [-99.627013, 19.260206], [-99.627039, 19.260201], [-99.627074, 19.26021], [-99.627237, 19.260329], [-99.627325, 19.260394], [-99.627368, 19.260336], [-99.627418, 19.260273], [-99.627512, 19.260335], [-99.627554, 19.26036], [-99.627814, 19.260533], [-99.627863, 19.260566], [-99.627891, 19.260585], [-99.628027, 19.260578], [-99.628716, 19.261046], [-99.628909, 19.261174], [-99.630393, 19.262163], [-99.630338, 19.262247], [-99.630149, 19.262515], [-99.630124, 19.262544], [-99.630098, 19.262574], [-99.63004, 19.262638], [-99.629991, 19.262677], [-99.629909, 19.26271], [-99.629904, 19.262496], [-99.629909, 19.26271], [-99.629991, 19.262677], [-99.63004, 19.262638], [-99.630098, 19.262574], [-99.630124, 19.262544], [-99.630124, 19.262544], [-99.630149, 19.262515], [-99.630338, 19.262247], [-99.631107, 19.262779], [-99.630446, 19.263625], [-99.630361, 19.263573], [-99.630333, 19.263557], [-99.630555, 19.263282], [-99.630555, 19.263282], [-99.630333, 19.263557], [-99.630361, 19.263573], [-99.630446, 19.263625], [-99.630366, 19.263753], [-99.630306, 19.263885], [-99.630286, 19.263984], [-99.630268, 19.264902], [-99.630274, 19.26515], [-99.630264, 19.265408], [-99.630204, 19.26623], [-99.630207, 19.266386], [-99.630219, 19.266476], [-99.630252, 19.266571], [-99.630628, 19.266885], [-99.630714, 19.266982], [-99.630752, 19.267049], [-99.630776, 19.267129], [-99.630781, 19.267208], [-99.630751, 19.267663], [-99.630658, 19.268954], [-99.630645, 19.269142], [-99.63064, 19.269218], [-99.630609, 19.269338], [-99.630587, 19.269474], [-99.630579, 19.26958], [-99.630547, 19.269926], [-99.630506, 19.270346], [-99.630477, 19.270571], [-99.630421, 19.270947], [-99.6304, 19.271059], [-99.630389, 19.271119], [-99.630232, 19.270973], [-99.62998, 19.27076], [-99.629977, 19.270757], [-99.629869, 19.270719], [-99.629563, 19.270438], [-99.629233, 19.27013], [-99.629033, 19.269945], [-99.628919, 19.269839], [-99.628779, 19.269709], [-99.628449, 19.269403], [-99.628391, 19.269349], [-99.628246, 19.269216], [-99.628004, 19.268991], [-99.627694, 19.268699], [-99.627707, 19.268569], [-99.627717, 19.268373], [-99.62773, 19.268131], [-99.627749, 19.268132], [-99.627768, 19.268126], [-99.627776, 19.268118], [-99.627779, 19.268108], [-99.627792, 19.267995], [-99.627848, 19.267409], [-99.627819, 19.267389], [-99.627788, 19.267375], [-99.627759, 19.267374], [-99.62773, 19.267378], [-99.627702, 19.267395], [-99.627665, 19.267955], [-99.627663, 19.268016], [-99.627668, 19.268045], [-99.627679, 19.268081], [-99.627699, 19.268113], [-99.62773, 19.268131], [-99.627707, 19.268569], [-99.627694, 19.268699], [-99.628004, 19.268991], [-99.628162, 19.267008], [-99.628157, 19.266984], [-99.628111, 19.266954], [-99.628039, 19.266816], [-99.628111, 19.266954], [-99.628157, 19.266984], [-99.628162, 19.267008], [-99.628056, 19.268342], [-99.628004, 19.268991], [-99.628246, 19.269216], [-99.628391, 19.269349], [-99.628449, 19.269403], [-99.628484, 19.269148], [-99.628496, 19.269044], [-99.628871, 19.269076], [-99.628969, 19.269084], [-99.629178, 19.269102], [-99.629199, 19.269099], [-99.629214, 19.269091], [-99.629224, 19.269076], [-99.629229, 19.269054], [-99.6293, 19.268164], [-99.629293, 19.268107], [-99.629278, 19.268072], [-99.629248, 19.26803], [-99.628986, 19.267795], [-99.628752, 19.267577], [-99.628727, 19.267566], [-99.628683, 19.267549], [-99.628664, 19.267559], [-99.628649, 19.267582], [-99.628506, 19.268953], [-99.628426, 19.269038], [-99.628414, 19.269145], [-99.628391, 19.269349], [-99.628449, 19.269403], [-99.628779, 19.269709], [-99.628919, 19.269839], [-99.629033, 19.269945], [-99.629233, 19.27013], [-99.629563, 19.270438], [-99.629675, 19.270297], [-99.629718, 19.27022], [-99.629735, 19.270121], [-99.629732, 19.270022], [-99.629667, 19.269972], [-99.629656, 19.269953], [-99.62964, 19.269926], [-99.629649, 19.26986], [-99.629671, 19.269822], [-99.629728, 19.269808], [-99.629726, 19.269832], [-99.629732, 19.270022], [-99.629801, 19.27013], [-99.629801, 19.27013], [-99.629762, 19.270186], [-99.629718, 19.27022], [-99.629675, 19.270297], [-99.629563, 19.270438], [-99.629869, 19.270719], [-99.629908, 19.270814], [-99.630152, 19.271025], [-99.63037, 19.271224], [-99.630466, 19.27133], [-99.630494, 19.271362], [-99.630514, 19.271389], [-99.630527, 19.271412], [-99.630533, 19.271429], [-99.630533, 19.271446], [-99.630519, 19.271649], [-99.630504, 19.272043]], "type": "LineString"};
-const TOTAL_M = 4907;
-const TOTAL_MIN = 58.8;
+const ROUTE_FOOT = [{"name": "Punto de inicio", "brand": "INICIO", "lat": 19.265, "lon": -99.625, "addr": "Av. Lic. Benito Juárez García 19, San Francisco Coaxusco, 52158, Méx.", "prioridad": "—", "modo": "pie", "dist_m": 0, "score": 0, "walk_from_prev_m": 0, "walk_from_prev_min": 0, "coord": "19.26500, -99.62500", "maps": "https://www.google.com/maps/search/Punto+de+inicio+Av.+Lic.+Benito+Juárez+García+19+San+Francisco+Coaxusco+52158+Méx."}, {"name": "Mercedes Benz HAUS", "brand": "Mercedes-Benz", "lat": 19.2604479, "lon": -99.6271387, "addr": "Metepec", "dist_m": 554, "prioridad": "Alta", "score": 10, "modo": "pie", "reasons": ["marca premium", "corredor cercano"], "website": "", "phone": "", "walk_from_prev_m": 739, "walk_from_prev_min": 8.9, "coord": "19.26045, -99.62714", "maps": "https://www.google.com/maps/search/Mercedes+Benz+HAUS+Metepec"}, {"name": "Volkswagen", "brand": "Volkswagen", "lat": 19.2623196, "lon": -99.6299731, "addr": "Metepec", "dist_m": 601, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "walk_from_prev_m": 905, "walk_from_prev_min": 10.9, "coord": "19.26232, -99.62997", "maps": "https://www.google.com/maps/search/Volkswagen+Metepec"}, {"name": "Seat", "brand": "Seat", "lat": 19.2631417, "lon": -99.6304396, "addr": "Metepec", "dist_m": 607, "prioridad": "Media", "score": 6, "modo": "pie", "reasons": ["corredor cercano"], "website": "", "phone": "", "walk_from_prev_m": 385, "walk_from_prev_min": 4.6, "coord": "19.26314, -99.63044", "maps": "https://www.google.com/maps/search/Seat+Metepec"}, {"name": "Volvo", "brand": "Volvo", "lat": 19.2683845, "lon": -99.6278712, "addr": "Metepec", "dist_m": 482, "prioridad": "Alta", "score": 9, "modo": "pie", "reasons": ["marca premium", "corredor cercano"], "website": "", "phone": "", "walk_from_prev_m": 1338, "walk_from_prev_min": 16.0, "coord": "19.26838, -99.62787", "maps": "https://www.google.com/maps/search/Volvo+Metepec"}, {"name": "Hyundai", "brand": "Hyundai", "lat": 19.2683544, "lon": -99.6281687, "addr": "Metepec", "dist_m": 500, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "walk_from_prev_m": 742, "walk_from_prev_min": 8.9, "coord": "19.26835, -99.62817", "maps": "https://www.google.com/maps/search/Hyundai+Metepec"}, {"name": "Renault", "brand": "Renault", "lat": 19.2693922, "lon": -99.6289405, "addr": "Metepec", "dist_m": 640, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "walk_from_prev_m": 227, "walk_from_prev_min": 2.7, "coord": "19.26939, -99.62894", "maps": "https://www.google.com/maps/search/Renault+Metepec"}, {"name": "Honda", "brand": "Honda", "lat": 19.2700443, "lon": -99.6294926, "addr": "Metepec", "dist_m": 733, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "walk_from_prev_m": 665, "walk_from_prev_min": 8.0, "coord": "19.27004, -99.62949", "maps": "https://www.google.com/maps/search/Honda+Metepec"}, {"name": "Ford", "brand": "Ford", "lat": 19.2701672, "lon": -99.6299617, "addr": "Metepec", "dist_m": 775, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "walk_from_prev_m": 105, "walk_from_prev_min": 1.3, "coord": "19.27017, -99.62996", "maps": "https://www.google.com/maps/search/Ford+Metepec"}, {"name": "Mitsubishi", "brand": "Mitsubishi", "lat": 19.2720578, "lon": -99.6307593, "addr": "Metepec", "dist_m": 991, "prioridad": "Media", "score": 7, "modo": "pie", "reasons": ["marca volumen"], "website": "", "phone": "", "walk_from_prev_m": 263, "walk_from_prev_min": 3.2, "coord": "19.27206, -99.63076", "maps": "https://www.google.com/maps/search/Mitsubishi+Metepec"}, {"name": "Mini Cooper", "brand": "Mini", "lat": 19.2609874, "lon": -99.617666, "addr": "Metepec", "dist_m": 890, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca premium"], "website": "", "phone": "", "walk_from_prev_m": 2535, "walk_from_prev_min": 30.4, "coord": "19.26099, -99.61767", "maps": "https://www.google.com/maps/search/Mini+Cooper+Metepec"}, {"name": "Toyota", "brand": "Toyota", "lat": 19.2557971, "lon": -99.619735, "addr": "Metepec", "dist_m": 1163, "prioridad": "Media", "score": 7, "modo": "pie", "reasons": ["marca volumen"], "website": "", "phone": "", "walk_from_prev_m": 2689, "walk_from_prev_min": 32.2, "coord": "19.25580, -99.61974", "maps": "https://www.google.com/maps/search/Toyota+Metepec"}];
+const ROUTE_CAR  = [{"name": "Punto de inicio", "brand": "INICIO", "lat": 19.265, "lon": -99.625, "addr": "Av. Lic. Benito Juárez García 19, San Francisco Coaxusco, 52158, Méx.", "prioridad": "—", "modo": "pie", "dist_m": 0, "score": 0, "walk_from_prev_m": 0, "walk_from_prev_min": 0, "coord": "19.26500, -99.62500", "maps": "https://www.google.com/maps/search/Punto+de+inicio+Av.+Lic.+Benito+Juárez+García+19+San+Francisco+Coaxusco+52158+Méx."}, {"name": "BMW Grupo Izar", "brand": "BMW", "lat": 19.2667065, "lon": -99.6364428, "addr": "Metepec", "dist_m": 1216, "prioridad": "Alta", "score": 8, "modo": "auto", "reasons": ["marca premium"], "website": "", "phone": "", "walk_from_prev_m": 1968, "walk_from_prev_min": 3.0, "coord": "19.26671, -99.63644", "maps": "https://www.google.com/maps/search/BMW+Grupo+Izar+Metepec"}, {"name": "Chevrolet", "brand": "Chevrolet", "lat": 19.2737069, "lon": -99.6323699, "addr": "Metepec", "dist_m": 1239, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "walk_from_prev_m": 2251, "walk_from_prev_min": 3.4, "coord": "19.27371, -99.63237", "maps": "https://www.google.com/maps/search/Chevrolet+Metepec"}, {"name": "Chevrolet", "brand": "Chevrolet", "lat": 19.2746386, "lon": -99.6322289, "addr": "Metepec", "dist_m": 1313, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "walk_from_prev_m": 317, "walk_from_prev_min": 0.5, "coord": "19.27464, -99.63223", "maps": "https://www.google.com/maps/search/Chevrolet+Metepec"}, {"name": "Isuzu", "brand": "Isuzu", "lat": 19.2749273, "lon": -99.6318637, "addr": "Metepec", "dist_m": 1318, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "walk_from_prev_m": 20, "walk_from_prev_min": 0.0, "coord": "19.27493, -99.63186", "maps": "https://www.google.com/maps/search/Isuzu+Metepec"}, {"name": "Nissan Díaz Mirón", "brand": "Nissan", "lat": 19.2759291, "lon": -99.6319584, "addr": "Avenida Salvador Díaz Mirón, 714, Toluca, CP 50019", "dist_m": 1418, "prioridad": "Alta", "score": 9, "modo": "auto", "reasons": ["marca volumen", "sitio web OSM"], "website": "https://www.nissantollocandiazmiron.com.mx/", "phone": "+527222766800", "walk_from_prev_m": 561, "walk_from_prev_min": 0.8, "coord": "19.27593, -99.63196", "maps": "https://www.google.com/maps/search/Nissan+Díaz+Mirón+Avenida+Salvador+Díaz+Mirón+714+Toluca+CP+50019"}, {"name": "Sanchez", "brand": "Ford", "lat": 19.2922126, "lon": -99.6282371, "addr": "Metepec", "dist_m": 3045, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "walk_from_prev_m": 3810, "walk_from_prev_min": 5.7, "coord": "19.29221, -99.62824", "maps": "https://www.google.com/maps/search/Sanchez+Metepec"}, {"name": "GMC", "brand": "GMC", "lat": 19.2753981, "lon": -99.6065953, "addr": "Metepec", "dist_m": 2251, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "walk_from_prev_m": 4280, "walk_from_prev_min": 6.4, "coord": "19.27540, -99.60660", "maps": "https://www.google.com/maps/search/GMC+Metepec"}, {"name": "BAIC", "brand": "BAIC", "lat": 19.2755635, "lon": -99.6041806, "addr": "Metepec", "dist_m": 2481, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca en expansión"], "website": "", "phone": "", "walk_from_prev_m": 526, "walk_from_prev_min": 0.8, "coord": "19.27556, -99.60418", "maps": "https://www.google.com/maps/search/BAIC+Metepec"}, {"name": "Volvo", "brand": "Volvo", "lat": 19.2693163, "lon": -99.6061013, "addr": "Metepec", "dist_m": 2041, "prioridad": "Alta", "score": 8, "modo": "auto", "reasons": ["marca premium"], "website": "", "phone": "", "walk_from_prev_m": 1980, "walk_from_prev_min": 3.0, "coord": "19.26932, -99.60610", "maps": "https://www.google.com/maps/search/Volvo+Metepec"}, {"name": "Audi", "brand": "Audi", "lat": 19.2693886, "lon": -99.6068539, "addr": "Metepec", "dist_m": 1966, "prioridad": "Alta", "score": 8, "modo": "auto", "reasons": ["marca premium"], "website": "", "phone": "", "walk_from_prev_m": 106, "walk_from_prev_min": 0.2, "coord": "19.26939, -99.60685", "maps": "https://www.google.com/maps/search/Audi+Metepec"}, {"name": "Nissan", "brand": "Nissan", "lat": 19.2550194, "lon": -99.619049, "addr": "Metepec", "dist_m": 1274, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "walk_from_prev_m": 3475, "walk_from_prev_min": 5.2, "coord": "19.25502, -99.61905", "maps": "https://www.google.com/maps/search/Nissan+Metepec"}, {"name": "NISSAN", "brand": "Nissan", "lat": 19.252193, "lon": -99.6166626, "addr": "Metepec", "dist_m": 1672, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "walk_from_prev_m": 1225, "walk_from_prev_min": 1.8, "coord": "19.25219, -99.61666", "maps": "https://www.google.com/maps/search/NISSAN+Metepec"}, {"name": "Kia", "brand": "Kia", "lat": 19.2517126, "lon": -99.61628, "addr": "Metepec", "dist_m": 1738, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "walk_from_prev_m": 125, "walk_from_prev_min": 0.2, "coord": "19.25171, -99.61628", "maps": "https://www.google.com/maps/search/Kia+Metepec"}];
+const GEOM_FOOT  = {"coordinates": [[-99.625004, 19.264949], [-99.626401, 19.265052], [-99.626474, 19.265061], [-99.626561, 19.265083], [-99.626572, 19.264962], [-99.62659, 19.264677], [-99.626618, 19.264302], [-99.626636, 19.263927], [-99.626657, 19.263577], [-99.626682, 19.263217], [-99.626701, 19.262943], [-99.626706, 19.262872], [-99.626737, 19.26249], [-99.626822, 19.261395], [-99.626834, 19.261293], [-99.626849, 19.261162], [-99.626889, 19.260607], [-99.626894, 19.260543], [-99.626921, 19.260268], [-99.627013, 19.260206], [-99.627039, 19.260201], [-99.627074, 19.26021], [-99.627237, 19.260329], [-99.627325, 19.260394], [-99.627368, 19.260336], [-99.627418, 19.260273], [-99.627512, 19.260335], [-99.627554, 19.26036], [-99.627814, 19.260533], [-99.627863, 19.260566], [-99.627891, 19.260585], [-99.628027, 19.260578], [-99.628716, 19.261046], [-99.628909, 19.261174], [-99.630393, 19.262163], [-99.630832, 19.262445], [-99.631188, 19.262692], [-99.631107, 19.262779], [-99.630446, 19.263625], [-99.630366, 19.263753], [-99.630306, 19.263885], [-99.630286, 19.263984], [-99.630032, 19.263895], [-99.629838, 19.263837], [-99.629779, 19.263819], [-99.629792, 19.262319], [-99.629796, 19.261894], [-99.630338, 19.262247], [-99.631107, 19.262779], [-99.630446, 19.263625], [-99.630361, 19.263573], [-99.630333, 19.263557], [-99.630555, 19.263282], [-99.630555, 19.263282], [-99.630333, 19.263557], [-99.630361, 19.263573], [-99.630446, 19.263625], [-99.630366, 19.263753], [-99.630306, 19.263885], [-99.630286, 19.263984], [-99.630268, 19.264902], [-99.630274, 19.26515], [-99.630264, 19.265408], [-99.630204, 19.26623], [-99.630207, 19.266386], [-99.630219, 19.266476], [-99.630252, 19.266571], [-99.630628, 19.266885], [-99.630714, 19.266982], [-99.630752, 19.267049], [-99.630776, 19.267129], [-99.630781, 19.267208], [-99.630751, 19.267663], [-99.630658, 19.268954], [-99.630645, 19.269142], [-99.63064, 19.269218], [-99.630609, 19.269338], [-99.630587, 19.269474], [-99.630579, 19.26958], [-99.630547, 19.269926], [-99.630506, 19.270346], [-99.630477, 19.270571], [-99.630421, 19.270947], [-99.6304, 19.271059], [-99.630389, 19.271119], [-99.630232, 19.270973], [-99.62998, 19.27076], [-99.629977, 19.270757], [-99.629869, 19.270719], [-99.629563, 19.270438], [-99.629233, 19.27013], [-99.629033, 19.269945], [-99.628919, 19.269839], [-99.628779, 19.269709], [-99.628449, 19.269403], [-99.628391, 19.269349], [-99.628246, 19.269216], [-99.628004, 19.268991], [-99.627694, 19.268699], [-99.627707, 19.268569], [-99.627717, 19.268378], [-99.62773, 19.268131], [-99.627749, 19.268132], [-99.627768, 19.268126], [-99.627776, 19.268118], [-99.627779, 19.268108], [-99.627792, 19.267995], [-99.627848, 19.267409], [-99.627819, 19.267389], [-99.627788, 19.267375], [-99.627759, 19.267374], [-99.62773, 19.267378], [-99.627702, 19.267395], [-99.627665, 19.267955], [-99.627663, 19.268016], [-99.627668, 19.268045], [-99.627679, 19.268081], [-99.627699, 19.268113], [-99.62773, 19.268131], [-99.627707, 19.268569], [-99.627694, 19.268699], [-99.628004, 19.268991], [-99.628162, 19.267008], [-99.628157, 19.266984], [-99.628111, 19.266954], [-99.628039, 19.266816], [-99.628111, 19.266954], [-99.628157, 19.266984], [-99.628162, 19.267008], [-99.628055, 19.268346], [-99.628004, 19.268991], [-99.628246, 19.269216], [-99.628391, 19.269349], [-99.628449, 19.269403], [-99.628484, 19.269148], [-99.628496, 19.269044], [-99.628871, 19.269076], [-99.62897, 19.269084], [-99.629178, 19.269102], [-99.629199, 19.269099], [-99.629214, 19.269091], [-99.629224, 19.269076], [-99.629229, 19.269054], [-99.6293, 19.268164], [-99.629293, 19.268107], [-99.629278, 19.268072], [-99.629248, 19.26803], [-99.628986, 19.267795], [-99.628752, 19.267577], [-99.628727, 19.267566], [-99.628683, 19.267549], [-99.628664, 19.267559], [-99.628649, 19.267582], [-99.628506, 19.268953], [-99.628426, 19.269038], [-99.628414, 19.269145], [-99.628391, 19.269349], [-99.628449, 19.269403], [-99.628779, 19.269709], [-99.628919, 19.269839], [-99.629033, 19.269945], [-99.629233, 19.27013], [-99.629563, 19.270438], [-99.629675, 19.270297], [-99.629718, 19.27022], [-99.629735, 19.270121], [-99.629732, 19.270022], [-99.629667, 19.269972], [-99.629658, 19.269957], [-99.62964, 19.269926], [-99.629649, 19.26986], [-99.629671, 19.269822], [-99.629728, 19.269808], [-99.629726, 19.269832], [-99.629732, 19.270022], [-99.629801, 19.27013], [-99.629825, 19.270058], [-99.629854, 19.269927], [-99.629825, 19.270058], [-99.629804, 19.27012], [-99.629801, 19.27013], [-99.629762, 19.270186], [-99.629718, 19.27022], [-99.629675, 19.270297], [-99.629563, 19.270438], [-99.629869, 19.270719], [-99.629908, 19.270814], [-99.630152, 19.271025], [-99.63037, 19.271224], [-99.630466, 19.27133], [-99.630494, 19.271362], [-99.630514, 19.271389], [-99.630527, 19.271412], [-99.630533, 19.271429], [-99.630533, 19.271446], [-99.630519, 19.271649], [-99.630504, 19.272043], [-99.630504, 19.272043], [-99.630472, 19.272454], [-99.630473, 19.27248], [-99.630493, 19.272987], [-99.630499, 19.273078], [-99.630508, 19.273133], [-99.630526, 19.273185], [-99.630552, 19.273227], [-99.630571, 19.273255], [-99.630602, 19.273284], [-99.630752, 19.273249], [-99.63199, 19.272967], [-99.632012, 19.272873], [-99.632022, 19.272793], [-99.632012, 19.272709], [-99.631998, 19.272666], [-99.631971, 19.2726], [-99.631586, 19.272237], [-99.63137, 19.272036], [-99.631237, 19.271914], [-99.630934, 19.27164], [-99.630717, 19.271435], [-99.630627, 19.271348], [-99.63055, 19.271272], [-99.630389, 19.271119], [-99.630232, 19.270973], [-99.62998, 19.27076], [-99.629977, 19.270757], [-99.629869, 19.270719], [-99.629563, 19.270438], [-99.629233, 19.27013], [-99.629033, 19.269945], [-99.628919, 19.269839], [-99.628779, 19.269709], [-99.628449, 19.269403], [-99.628391, 19.269349], [-99.628246, 19.269216], [-99.628004, 19.268991], [-99.627694, 19.268699], [-99.627478, 19.268504], [-99.627311, 19.268352], [-99.626962, 19.268051], [-99.626752, 19.267859], [-99.626526, 19.26765], [-99.626425, 19.267564], [-99.626365, 19.267516], [-99.626328, 19.267485], [-99.626289, 19.267452], [-99.626216, 19.267388], [-99.626167, 19.267305], [-99.625915, 19.267071], [-99.624001, 19.26529], [-99.62392, 19.265209], [-99.622609, 19.264062], [-99.622562, 19.264021], [-99.622337, 19.263825], [-99.620002, 19.261755], [-99.61996, 19.26171], [-99.619736, 19.261486], [-99.619634, 19.261406], [-99.619506, 19.261413], [-99.618826, 19.261433], [-99.617694, 19.261466], [-99.617374, 19.26147], [-99.617295, 19.261388], [-99.617242, 19.261337], [-99.616876, 19.261338], [-99.616886, 19.261182], [-99.616889, 19.261169], [-99.616898, 19.261158], [-99.616911, 19.261153], [-99.617002, 19.261142], [-99.617021, 19.261145], [-99.617037, 19.261155], [-99.617044, 19.261169], [-99.61706, 19.261226], [-99.617066, 19.261236], [-99.617082, 19.261246], [-99.617102, 19.261248], [-99.617394, 19.261234], [-99.617416, 19.26123], [-99.61743, 19.261221], [-99.61744, 19.261203], [-99.617447, 19.26116], [-99.617454, 19.261144], [-99.617466, 19.261132], [-99.617488, 19.261126], [-99.617595, 19.261125], [-99.617615, 19.261131], [-99.617617, 19.261132], [-99.617632, 19.261148], [-99.617638, 19.261165], [-99.617649, 19.261334], [-99.618075, 19.261329], [-99.618504, 19.261326], [-99.618628, 19.261312], [-99.618765, 19.261301], [-99.61878, 19.261297], [-99.618793, 19.261288], [-99.618801, 19.261277], [-99.618809, 19.261147], [-99.618814, 19.261135], [-99.618822, 19.261127], [-99.618835, 19.261123], [-99.618941, 19.261107], [-99.619271, 19.261214], [-99.619506, 19.261413], [-99.61961, 19.261491], [-99.619736, 19.261486], [-99.620073, 19.261473], [-99.620381, 19.261461], [-99.620428, 19.261459], [-99.621071, 19.261437], [-99.621904, 19.261401], [-99.62199, 19.261399], [-99.62238, 19.261387], [-99.623851, 19.261322], [-99.624216, 19.261305], [-99.624282, 19.261302], [-99.625316, 19.261262], [-99.625707, 19.261239], [-99.625722, 19.261234], [-99.625775, 19.261202], [-99.625893, 19.261201], [-99.626066, 19.261194], [-99.626118, 19.261191], [-99.626437, 19.261179], [-99.626849, 19.261162], [-99.626889, 19.260607], [-99.626894, 19.260543], [-99.626921, 19.260268], [-99.626936, 19.259953], [-99.626944, 19.259844], [-99.626993, 19.259525], [-99.626471, 19.259168], [-99.626236, 19.259008], [-99.625354, 19.258407], [-99.625339, 19.258397], [-99.624526, 19.257842], [-99.623528, 19.25717], [-99.623094, 19.256876], [-99.622803, 19.256679], [-99.622743, 19.25664], [-99.622682, 19.256597], [-99.622304, 19.256349], [-99.622233, 19.256303], [-99.622072, 19.256194], [-99.621933, 19.256108], [-99.621123, 19.255555], [-99.621107, 19.255543], [-99.620966, 19.255461], [-99.620083, 19.254856], [-99.619336, 19.254343], [-99.619322, 19.254333], [-99.618556, 19.253814], [-99.618377, 19.254051], [-99.618447, 19.254101], [-99.618901, 19.254426], [-99.619275, 19.254693], [-99.619312, 19.254719], [-99.619364, 19.254757], [-99.619383, 19.25477], [-99.619399, 19.254817], [-99.619414, 19.254851], [-99.619437, 19.254881], [-99.619598, 19.254996], [-99.619741, 19.255099], [-99.620006, 19.255279], [-99.620414, 19.255554], [-99.62044, 19.255676], [-99.620431, 19.255744], [-99.620416, 19.255777], [-99.620391, 19.255802], [-99.620365, 19.25582], [-99.620335, 19.255836], [-99.620285, 19.255804], [-99.620253, 19.255794], [-99.620225, 19.255795], [-99.620186, 19.255813], [-99.620067, 19.255899], [-99.61993, 19.255983], [-99.619895, 19.256007]], "type": "LineString"};
+const GEOM_CAR   = {"coordinates": [[-99.625004, 19.264949], [-99.626401, 19.265052], [-99.626474, 19.265061], [-99.626561, 19.265083], [-99.626572, 19.264962], [-99.62659, 19.264677], [-99.626618, 19.264302], [-99.626636, 19.263927], [-99.626657, 19.263577], [-99.626682, 19.263217], [-99.626701, 19.262943], [-99.626706, 19.262872], [-99.626737, 19.26249], [-99.626822, 19.261395], [-99.626834, 19.261293], [-99.626849, 19.261162], [-99.627032, 19.261156], [-99.627127, 19.261152], [-99.627334, 19.261145], [-99.627385, 19.261144], [-99.627768, 19.261133], [-99.627813, 19.261131], [-99.628005, 19.261123], [-99.628128, 19.261118], [-99.628392, 19.261109], [-99.628542, 19.261099], [-99.628639, 19.261095], [-99.628716, 19.261046], [-99.628909, 19.261174], [-99.630393, 19.262163], [-99.630832, 19.262445], [-99.631188, 19.262692], [-99.631288, 19.262768], [-99.631778, 19.263104], [-99.632047, 19.263297], [-99.632663, 19.263689], [-99.633336, 19.264114], [-99.633925, 19.264486], [-99.634237, 19.264701], [-99.634419, 19.264829], [-99.635112, 19.265304], [-99.635654, 19.265671], [-99.635851, 19.265795], [-99.636069, 19.265953], [-99.636309, 19.266121], [-99.636551, 19.266304], [-99.636242, 19.266309], [-99.636233, 19.266373], [-99.636197, 19.266766], [-99.636183, 19.266804], [-99.63616, 19.266827], [-99.63612, 19.266838], [-99.635908, 19.266832], [-99.63612, 19.266838], [-99.63616, 19.266827], [-99.636183, 19.266804], [-99.636197, 19.266766], [-99.636204, 19.266688], [-99.636233, 19.266373], [-99.636242, 19.266309], [-99.636551, 19.266304], [-99.636726, 19.266451], [-99.636824, 19.266548], [-99.637119, 19.266812], [-99.63738, 19.26704], [-99.637553, 19.267192], [-99.637814, 19.267442], [-99.63805, 19.267636], [-99.638125, 19.267697], [-99.638326, 19.26787], [-99.63844, 19.267974], [-99.638668, 19.26817], [-99.638782, 19.268267], [-99.639215, 19.268665], [-99.639351, 19.268774], [-99.639882, 19.269229], [-99.640194, 19.269474], [-99.64068, 19.269873], [-99.640762, 19.269932], [-99.64078, 19.270075], [-99.640779, 19.270128], [-99.640777, 19.270181], [-99.640768, 19.270227], [-99.640745, 19.270281], [-99.639385, 19.270612], [-99.639142, 19.270729], [-99.638841, 19.270862], [-99.638563, 19.270976], [-99.637823, 19.271164], [-99.636682, 19.27144], [-99.636076, 19.27159], [-99.63575, 19.271554], [-99.635566, 19.271545], [-99.635373, 19.271543], [-99.634943, 19.271649], [-99.63369, 19.271949], [-99.633506, 19.271983], [-99.633323, 19.272002], [-99.633157, 19.272001], [-99.632973, 19.271989], [-99.632665, 19.271974], [-99.632549, 19.271984], [-99.632386, 19.272021], [-99.632055, 19.272111], [-99.631994, 19.272128], [-99.631586, 19.272237], [-99.631146, 19.272333], [-99.630622, 19.272447], [-99.630537, 19.272466], [-99.630473, 19.27248], [-99.630493, 19.272987], [-99.630499, 19.273078], [-99.630508, 19.273133], [-99.630526, 19.273185], [-99.630552, 19.273227], [-99.630571, 19.273255], [-99.630602, 19.273284], [-99.630752, 19.273249], [-99.63199, 19.272967], [-99.632282, 19.272896], [-99.632407, 19.273016], [-99.632286, 19.273045], [-99.63212, 19.273076], [-99.6321, 19.273096], [-99.632094, 19.273123], [-99.632105, 19.273153], [-99.632125, 19.273166], [-99.632156, 19.273164], [-99.632394, 19.273132], [-99.63242, 19.273249], [-99.63242, 19.273257], [-99.632412, 19.273266], [-99.632145, 19.273309], [-99.632294, 19.273285], [-99.632412, 19.273266], [-99.63242, 19.273257], [-99.63242, 19.273249], [-99.632394, 19.273132], [-99.632412, 19.273129], [-99.632524, 19.273123], [-99.632918, 19.273494], [-99.632819, 19.274177], [-99.631923, 19.274162], [-99.631894, 19.2743], [-99.631842, 19.274573], [-99.631807, 19.274752], [-99.631807, 19.274752], [-99.631894, 19.2743], [-99.631923, 19.274162], [-99.632819, 19.274177], [-99.63262, 19.275283], [-99.632487, 19.276409], [-99.632233, 19.276419], [-99.631823, 19.276432], [-99.631574, 19.276437], [-99.631553, 19.275944], [-99.63154, 19.275631], [-99.631538, 19.275552], [-99.631539, 19.275494], [-99.631491, 19.275399], [-99.631077, 19.274529], [-99.631048, 19.274468], [-99.630881, 19.274182], [-99.630795, 19.274047], [-99.630694, 19.273849], [-99.63062, 19.273685], [-99.630548, 19.27344], [-99.630526, 19.273425], [-99.63051, 19.273415], [-99.630464, 19.273411], [-99.630426, 19.273425], [-99.63039, 19.273448], [-99.630356, 19.273496], [-99.630378, 19.273583], [-99.630493, 19.273906], [-99.630618, 19.2742], [-99.630905, 19.274762], [-99.631229, 19.275313], [-99.63128, 19.275399], [-99.631346, 19.275542], [-99.631421, 19.275703], [-99.631439, 19.276321], [-99.631442, 19.276438], [-99.631443, 19.277438], [-99.631445, 19.277731], [-99.631469, 19.279059], [-99.631482, 19.279783], [-99.631484, 19.279991], [-99.631495, 19.28047], [-99.631497, 19.280835], [-99.631503, 19.280945], [-99.631509, 19.281143], [-99.631541, 19.281775], [-99.631564, 19.283112], [-99.631582, 19.28419], [-99.631586, 19.284401], [-99.631479, 19.284871], [-99.631414, 19.285056], [-99.631361, 19.285171], [-99.631288, 19.285286], [-99.631224, 19.285375], [-99.631098, 19.285524], [-99.630898, 19.285651], [-99.630604, 19.28584], [-99.629994, 19.286229], [-99.629692, 19.286439], [-99.629311, 19.286716], [-99.628559, 19.287238], [-99.628419, 19.287349], [-99.628268, 19.287496], [-99.628143, 19.287643], [-99.628028, 19.287808], [-99.627974, 19.287941], [-99.627953, 19.288048], [-99.627917, 19.288796], [-99.627758, 19.294582], [-99.627746, 19.294703], [-99.627715, 19.294906], [-99.627707, 19.294983], [-99.627683, 19.295197], [-99.627361, 19.295191], [-99.62717, 19.295187], [-99.625151, 19.29521], [-99.625158, 19.294943], [-99.625189, 19.293773], [-99.625219, 19.292619], [-99.627174, 19.292568], [-99.627302, 19.292564], [-99.627731, 19.292552], [-99.627762, 19.29255], [-99.627966, 19.29255], [-99.627997, 19.29255], [-99.628005, 19.292208], [-99.628019, 19.291622], [-99.628029, 19.291265], [-99.628026, 19.291161], [-99.627976, 19.291166], [-99.627825, 19.291166], [-99.627759, 19.291171], [-99.626863, 19.291194], [-99.625754, 19.291212], [-99.625235, 19.291224], [-99.623859, 19.291266], [-99.623624, 19.291275], [-99.623536, 19.291274], [-99.622612, 19.291242], [-99.622253, 19.291239], [-99.622159, 19.291235], [-99.621766, 19.291219], [-99.62046, 19.291183], [-99.620043, 19.291171], [-99.619742, 19.291163], [-99.618772, 19.291138], [-99.616743, 19.291085], [-99.616442, 19.291075], [-99.615962, 19.291061], [-99.615713, 19.291064], [-99.614905, 19.291047], [-99.614819, 19.291046], [-99.613944, 19.291029], [-99.613838, 19.291026], [-99.613128, 19.290999], [-99.611857, 19.29097], [-99.611677, 19.290966], [-99.61118, 19.290957], [-99.610511, 19.290944], [-99.610563, 19.289607], [-99.610585, 19.289038], [-99.610614, 19.288433], [-99.610485, 19.288178], [-99.610503, 19.288017], [-99.610522, 19.287291], [-99.610554, 19.287182], [-99.610557, 19.287149], [-99.610551, 19.287109], [-99.610541, 19.287059], [-99.610523, 19.286991], [-99.61048, 19.286879], [-99.610464, 19.286861], [-99.610265, 19.286627], [-99.610226, 19.28657], [-99.610191, 19.286517], [-99.610156, 19.286409], [-99.610135, 19.286245], [-99.610115, 19.286037], [-99.610081, 19.285699], [-99.610017, 19.285206], [-99.60991, 19.284626], [-99.60981, 19.283871], [-99.609773, 19.283679], [-99.609737, 19.283555], [-99.609623, 19.283204], [-99.609546, 19.283058], [-99.609487, 19.282925], [-99.60937, 19.28269], [-99.608987, 19.281951], [-99.608872, 19.281746], [-99.608785, 19.281537], [-99.60861, 19.280974], [-99.608251, 19.279723], [-99.608163, 19.27948], [-99.608057, 19.279188], [-99.607884, 19.278566], [-99.607747, 19.278054], [-99.607476, 19.277052], [-99.607401, 19.276799], [-99.607313, 19.276514], [-99.607294, 19.276453], [-99.607098, 19.275652], [-99.607086, 19.275572], [-99.606953, 19.275581], [-99.606912, 19.275584], [-99.606765, 19.275596], [-99.60669, 19.275601], [-99.606598, 19.275608], [-99.606154, 19.275618], [-99.60597, 19.275623], [-99.605657, 19.275642], [-99.604407, 19.27577], [-99.604403, 19.275388], [-99.604893, 19.275354], [-99.605697, 19.275299], [-99.606593, 19.275283], [-99.606951, 19.275277], [-99.606949, 19.275365], [-99.606915, 19.275456], [-99.60691, 19.275464], [-99.606889, 19.275494], [-99.606857, 19.27553], [-99.606824, 19.275563], [-99.606765, 19.275596], [-99.60669, 19.275601], [-99.606598, 19.275608], [-99.606154, 19.275618], [-99.60597, 19.275623], [-99.605657, 19.275642], [-99.604407, 19.27577], [-99.604403, 19.275388], [-99.604146, 19.275408], [-99.604145, 19.275344], [-99.604138, 19.275312], [-99.604115, 19.275293], [-99.604068, 19.275286], [-99.603655, 19.275296], [-99.604068, 19.275286], [-99.604115, 19.275293], [-99.604138, 19.275312], [-99.604145, 19.275344], [-99.604146, 19.275408], [-99.604167, 19.275406], [-99.604403, 19.275388], [-99.604893, 19.275354], [-99.605697, 19.275299], [-99.606951, 19.275277], [-99.606949, 19.275365], [-99.606953, 19.275548], [-99.606953, 19.275581], [-99.607004, 19.275996], [-99.607021, 19.276134], [-99.607123, 19.276468], [-99.607294, 19.276453], [-99.607098, 19.275652], [-99.607086, 19.275572], [-99.607082, 19.275533], [-99.607072, 19.275416], [-99.607079, 19.274414], [-99.607083, 19.274132], [-99.607096, 19.273804], [-99.607121, 19.272011], [-99.607126, 19.271642], [-99.607129, 19.271491], [-99.60713, 19.271379], [-99.607136, 19.270701], [-99.607151, 19.270243], [-99.607161, 19.270085], [-99.607302, 19.268109], [-99.607375, 19.267102], [-99.607434, 19.266479], [-99.607441, 19.266352], [-99.607289, 19.266352], [-99.607283, 19.266474], [-99.60724, 19.267004], [-99.607229, 19.267144], [-99.607164, 19.267933], [-99.60716, 19.267977], [-99.607157, 19.268011], [-99.60715, 19.268095], [-99.607128, 19.268364], [-99.607114, 19.268533], [-99.607062, 19.269191], [-99.606279, 19.269148], [-99.606279, 19.269148], [-99.607062, 19.269191], [-99.607041, 19.269405], [-99.607016, 19.269663], [-99.606988, 19.270021], [-99.606984, 19.270083], [-99.606973, 19.270243], [-99.60708, 19.270244], [-99.607151, 19.270243], [-99.607161, 19.270085], [-99.607302, 19.268109], [-99.607375, 19.267102], [-99.607434, 19.266479], [-99.607441, 19.266352], [-99.60748, 19.26594], [-99.60759, 19.264686], [-99.607623, 19.264264], [-99.607651, 19.263806], [-99.607668, 19.263543], [-99.607698, 19.263185], [-99.607786, 19.262117], [-99.607801, 19.262041], [-99.607816, 19.262004], [-99.607824, 19.261954], [-99.607826, 19.26193], [-99.607829, 19.26189], [-99.60783, 19.261859], [-99.607844, 19.261325], [-99.607845, 19.261301], [-99.607878, 19.260582], [-99.607908, 19.260038], [-99.607921, 19.259773], [-99.607964, 19.259213], [-99.608062, 19.258197], [-99.608085, 19.257959], [-99.608131, 19.257479], [-99.608153, 19.256537], [-99.608253, 19.255591], [-99.608308, 19.255186], [-99.608383, 19.254144], [-99.608397, 19.253946], [-99.608403, 19.253866], [-99.608491, 19.252486], [-99.609054, 19.252478], [-99.609189, 19.25248], [-99.609379, 19.252481], [-99.609766, 19.252458], [-99.609891, 19.252452], [-99.610609, 19.252444], [-99.610842, 19.25243], [-99.611433, 19.252396], [-99.611471, 19.252392], [-99.611861, 19.252367], [-99.612277, 19.252347], [-99.612352, 19.252342], [-99.612904, 19.252304], [-99.61296, 19.252298], [-99.613329, 19.25227], [-99.613382, 19.252267], [-99.61426, 19.252209], [-99.614478, 19.252191], [-99.614637, 19.252182], [-99.614783, 19.252171], [-99.615044, 19.252148], [-99.615245, 19.252138], [-99.61535, 19.252151], [-99.615488, 19.2522], [-99.615617, 19.252194], [-99.617819, 19.253678], [-99.617978, 19.253791], [-99.618167, 19.253912], [-99.618377, 19.254051], [-99.618447, 19.254101], [-99.618901, 19.254426], [-99.619275, 19.254693], [-99.619312, 19.254719], [-99.619364, 19.254757], [-99.619201, 19.254782], [-99.619232, 19.254918], [-99.619232, 19.255052], [-99.619222, 19.255131], [-99.619134, 19.255509], [-99.619222, 19.255131], [-99.619232, 19.255052], [-99.619232, 19.255019], [-99.619232, 19.254918], [-99.619201, 19.254782], [-99.619364, 19.254757], [-99.619383, 19.25477], [-99.621081, 19.2559], [-99.621534, 19.256186], [-99.621818, 19.256381], [-99.62196, 19.256426], [-99.622021, 19.256434], [-99.622064, 19.256423], [-99.622115, 19.256399], [-99.622139, 19.256347], [-99.622136, 19.256309], [-99.622124, 19.256278], [-99.622072, 19.256194], [-99.621933, 19.256108], [-99.621123, 19.255555], [-99.621107, 19.255543], [-99.620966, 19.255461], [-99.620083, 19.254856], [-99.619336, 19.254343], [-99.619322, 19.254333], [-99.618556, 19.253814], [-99.617329, 19.252984], [-99.617329, 19.252885], [-99.616917, 19.252597], [-99.61682, 19.252531], [-99.616503, 19.252316], [-99.616461, 19.252287], [-99.616357, 19.252218], [-99.616247, 19.252141], [-99.6163, 19.252106], [-99.61631, 19.252097], [-99.616347, 19.252074], [-99.616403, 19.252058], [-99.61665, 19.25204], [-99.616914, 19.25202], [-99.616917, 19.25195], [-99.616236, 19.252012], [-99.616202, 19.251961], [-99.61612, 19.251898]], "type": "LineString"};
+const INVENTORY  = [{"name": "Volvo", "brand": "Volvo", "lat": 19.2683845, "lon": -99.6278712, "addr": "Metepec", "dist_m": 482, "prioridad": "Alta", "score": 9, "modo": "pie", "reasons": ["marca premium", "corredor cercano"], "website": "", "phone": "", "coord": "19.26838, -99.62787", "maps": "https://www.google.com/maps/search/Volvo+Metepec"}, {"name": "Hyundai", "brand": "Hyundai", "lat": 19.2683544, "lon": -99.6281687, "addr": "Metepec", "dist_m": 500, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "coord": "19.26835, -99.62817", "maps": "https://www.google.com/maps/search/Hyundai+Metepec"}, {"name": "Mercedes Benz HAUS", "brand": "Mercedes-Benz", "lat": 19.2604479, "lon": -99.6271387, "addr": "Metepec", "dist_m": 554, "prioridad": "Alta", "score": 10, "modo": "pie", "reasons": ["marca premium", "corredor cercano"], "website": "", "phone": "", "coord": "19.26045, -99.62714", "maps": "https://www.google.com/maps/search/Mercedes+Benz+HAUS+Metepec"}, {"name": "Volkswagen", "brand": "Volkswagen", "lat": 19.2623196, "lon": -99.6299731, "addr": "Metepec", "dist_m": 601, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "coord": "19.26232, -99.62997", "maps": "https://www.google.com/maps/search/Volkswagen+Metepec"}, {"name": "Volkswagen", "brand": "Volkswagen", "lat": 19.2625277, "lon": -99.6300996, "addr": "Metepec", "dist_m": 602, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "coord": "19.26253, -99.63010", "maps": "https://www.google.com/maps/search/Volkswagen+Metepec"}, {"name": "Volkswagen", "brand": "Volkswagen", "lat": 19.2626978, "lon": -99.6302532, "addr": "Metepec", "dist_m": 608, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "coord": "19.26270, -99.63025", "maps": "https://www.google.com/maps/search/Volkswagen+Metepec"}, {"name": "Renault", "brand": "Renault", "lat": 19.2693922, "lon": -99.6289405, "addr": "Metepec", "dist_m": 640, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "coord": "19.26939, -99.62894", "maps": "https://www.google.com/maps/search/Renault+Metepec"}, {"name": "Honda", "brand": "Honda", "lat": 19.2700443, "lon": -99.6294926, "addr": "Metepec", "dist_m": 733, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "coord": "19.27004, -99.62949", "maps": "https://www.google.com/maps/search/Honda+Metepec"}, {"name": "Ford", "brand": "Ford", "lat": 19.2701672, "lon": -99.6299617, "addr": "Metepec", "dist_m": 775, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca volumen", "corredor cercano"], "website": "", "phone": "", "coord": "19.27017, -99.62996", "maps": "https://www.google.com/maps/search/Ford+Metepec"}, {"name": "Mini Cooper", "brand": "Mini", "lat": 19.2609874, "lon": -99.617666, "addr": "Metepec", "dist_m": 890, "prioridad": "Alta", "score": 8, "modo": "pie", "reasons": ["marca premium"], "website": "", "phone": "", "coord": "19.26099, -99.61767", "maps": "https://www.google.com/maps/search/Mini+Cooper+Metepec"}, {"name": "BMW Grupo Izar", "brand": "BMW", "lat": 19.2667065, "lon": -99.6364428, "addr": "Metepec", "dist_m": 1216, "prioridad": "Alta", "score": 8, "modo": "auto", "reasons": ["marca premium"], "website": "", "phone": "", "coord": "19.26671, -99.63644", "maps": "https://www.google.com/maps/search/BMW+Grupo+Izar+Metepec"}, {"name": "Nissan Díaz Mirón", "brand": "Nissan", "lat": 19.2759291, "lon": -99.6319584, "addr": "Avenida Salvador Díaz Mirón, 714, Toluca, CP 50019", "dist_m": 1418, "prioridad": "Alta", "score": 9, "modo": "auto", "reasons": ["marca volumen", "sitio web OSM"], "website": "https://www.nissantollocandiazmiron.com.mx/", "phone": "+527222766800", "coord": "19.27593, -99.63196", "maps": "https://www.google.com/maps/search/Nissan+Díaz+Mirón+Avenida+Salvador+Díaz+Mirón+714+Toluca+CP+50019"}, {"name": "Audi", "brand": "Audi", "lat": 19.2693886, "lon": -99.6068539, "addr": "Metepec", "dist_m": 1966, "prioridad": "Alta", "score": 8, "modo": "auto", "reasons": ["marca premium"], "website": "", "phone": "", "coord": "19.26939, -99.60685", "maps": "https://www.google.com/maps/search/Audi+Metepec"}, {"name": "Volvo", "brand": "Volvo", "lat": 19.2693163, "lon": -99.6061013, "addr": "Metepec", "dist_m": 2041, "prioridad": "Alta", "score": 8, "modo": "auto", "reasons": ["marca premium"], "website": "", "phone": "", "coord": "19.26932, -99.60610", "maps": "https://www.google.com/maps/search/Volvo+Metepec"}, {"name": "Seat", "brand": "Seat", "lat": 19.2631417, "lon": -99.6304396, "addr": "Metepec", "dist_m": 607, "prioridad": "Media", "score": 6, "modo": "pie", "reasons": ["corredor cercano"], "website": "", "phone": "", "coord": "19.26314, -99.63044", "maps": "https://www.google.com/maps/search/Seat+Metepec"}, {"name": "Mitsubishi", "brand": "Mitsubishi", "lat": 19.2720578, "lon": -99.6307593, "addr": "Metepec", "dist_m": 991, "prioridad": "Media", "score": 7, "modo": "pie", "reasons": ["marca volumen"], "website": "", "phone": "", "coord": "19.27206, -99.63076", "maps": "https://www.google.com/maps/search/Mitsubishi+Metepec"}, {"name": "Toyota", "brand": "Toyota", "lat": 19.2557971, "lon": -99.619735, "addr": "Metepec", "dist_m": 1163, "prioridad": "Media", "score": 7, "modo": "pie", "reasons": ["marca volumen"], "website": "", "phone": "", "coord": "19.25580, -99.61974", "maps": "https://www.google.com/maps/search/Toyota+Metepec"}, {"name": "Chevrolet", "brand": "Chevrolet", "lat": 19.2737069, "lon": -99.6323699, "addr": "Metepec", "dist_m": 1239, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "coord": "19.27371, -99.63237", "maps": "https://www.google.com/maps/search/Chevrolet+Metepec"}, {"name": "Nissan", "brand": "Nissan", "lat": 19.2550194, "lon": -99.619049, "addr": "Metepec", "dist_m": 1274, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "coord": "19.25502, -99.61905", "maps": "https://www.google.com/maps/search/Nissan+Metepec"}, {"name": "Chevrolet", "brand": "Chevrolet", "lat": 19.2746386, "lon": -99.6322289, "addr": "Metepec", "dist_m": 1313, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "coord": "19.27464, -99.63223", "maps": "https://www.google.com/maps/search/Chevrolet+Metepec"}, {"name": "Isuzu", "brand": "Isuzu", "lat": 19.2749273, "lon": -99.6318637, "addr": "Metepec", "dist_m": 1318, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "coord": "19.27493, -99.63186", "maps": "https://www.google.com/maps/search/Isuzu+Metepec"}, {"name": "NISSAN", "brand": "Nissan", "lat": 19.252193, "lon": -99.6166626, "addr": "Metepec", "dist_m": 1672, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "coord": "19.25219, -99.61666", "maps": "https://www.google.com/maps/search/NISSAN+Metepec"}, {"name": "Kia", "brand": "Kia", "lat": 19.2517126, "lon": -99.61628, "addr": "Metepec", "dist_m": 1738, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "coord": "19.25171, -99.61628", "maps": "https://www.google.com/maps/search/Kia+Metepec"}, {"name": "GMC", "brand": "GMC", "lat": 19.2753981, "lon": -99.6065953, "addr": "Metepec", "dist_m": 2251, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "coord": "19.27540, -99.60660", "maps": "https://www.google.com/maps/search/GMC+Metepec"}, {"name": "BAIC", "brand": "BAIC", "lat": 19.2755635, "lon": -99.6041806, "addr": "Metepec", "dist_m": 2481, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca en expansión"], "website": "", "phone": "", "coord": "19.27556, -99.60418", "maps": "https://www.google.com/maps/search/BAIC+Metepec"}, {"name": "Sanchez", "brand": "Ford", "lat": 19.2922126, "lon": -99.6282371, "addr": "Metepec", "dist_m": 3045, "prioridad": "Media", "score": 7, "modo": "auto", "reasons": ["marca volumen"], "website": "", "phone": "", "coord": "19.29221, -99.62824", "maps": "https://www.google.com/maps/search/Sanchez+Metepec"}];
+const META = {
+  foot: { dist: 10593, min: 127.0, color: "#00e5ff", profile: "walking" },
+  car:  { dist: 20644,  min: 31.0,  color: "#a78bfa", profile: "driving" }
+};
 
-function gmapsSearch(stop) {
-  if (stop.maps) return stop.maps;
-  const q = encodeURIComponent(`${stop.name} ${stop.addr}`);
-  return `https://www.google.com/maps/search/?api=1&query=${q}`;
+let activeRoute = "foot";
+let map, routeLayer, markersLayer;
+
+function gmapsCoords(s) { return `https://www.google.com/maps?q=${s.lat},${s.lon}`; }
+function gmapsRouteUrl(route, mode) {
+  const o = `${route[0].lat},${route[0].lon}`;
+  const dest = `${route[route.length-1].lat},${route[route.length-1].lon}`;
+  const wps = route.slice(1,-1).map(s=>`${s.lat},${s.lon}`).join("|");
+  return `https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${dest}&waypoints=${wps}&travelmode=${mode}`;
 }
-
-function gmapsCoords(stop) {
-  return `https://www.google.com/maps?q=${stop.lat},${stop.lon}`;
-}
-
-function gmapsRouteUrl() {
-  const origin = `${ROUTE[0].lat},${ROUTE[0].lon}`;
-  const dest = `${ROUTE[ROUTE.length - 1].lat},${ROUTE[ROUTE.length - 1].lon}`;
-  const waypoints = ROUTE.slice(1, -1).map(s => `${s.lat},${s.lon}`).join("|");
-  return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&waypoints=${waypoints}&travelmode=walking`;
-}
-
-document.getElementById("gmaps-route-link").href = gmapsRouteUrl();
-
-const map = L.map("map", { zoomControl: true }).setView([19.266, -99.628], 14);
-
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-  attribution: '&copy; OSM &copy; CARTO',
-  subdomains: "abcd",
-  maxZoom: 19
-}).addTo(map);
-
-// Ruta peatonal (OSRM foot profile)
-const routeLine = L.geoJSON({ type: "Feature", geometry: ROUTE_GEOM, properties: {} }, {
-  style: {
-    color: "#00e5ff",
-    weight: 4,
-    opacity: 0.85,
-    dashArray: null,
-    lineCap: "round",
-    lineJoin: "round"
-  }
-}).addTo(map);
-map.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
 
 function makeIcon(n, isStart) {
   return L.divIcon({
     className: "",
-    html: `<div class="num-marker${isStart ? " start" : ""}">${isStart ? "▶" : n}</div>`,
-    iconSize: isStart ? [28, 28] : [24, 24],
-    iconAnchor: isStart ? [14, 14] : [12, 12]
+    html: `<div class="num-marker${isStart?" start":""}">${isStart?"▶":n}</div>`,
+    iconSize: isStart?[28,28]:[24,24],
+    iconAnchor: isStart?[14,14]:[12,12]
   });
 }
 
-ROUTE.forEach((stop, i) => {
-  const isStart = i === 0;
-  const marker = L.marker([stop.lat, stop.lon], { icon: makeIcon(i, isStart) }).addTo(map);
-  const legInfo = i > 0
-    ? `<div class="popup-row">Desde parada ${i-1}: <span>${stop.walk_from_prev_m} m · ~${stop.walk_from_prev_min} min</span></div>`
-    : "";
-  const mapsUrl = gmapsSearch(stop);
-  marker.bindPopup(`
-    <div class="popup-title">${isStart ? "▶ INICIO" : "#" + i + " · " + stop.name}</div>
-    <div class="popup-row">Marca: <span>${stop.brand}</span></div>
-    <div class="popup-row">Dirección: <span>${stop.addr}</span></div>
-    <div class="popup-row">Coords: <span>${stop.coord}</span></div>
-    ${legInfo}
-    <div class="popup-link"><a href="${mapsUrl}" target="_blank" rel="noopener">Abrir en Google Maps →</a></div>
-    <div class="popup-link"><a href="${gmapsCoords(stop)}" target="_blank" rel="noopener">Ver pin exacto (coords) →</a></div>
-  `);
-});
+function renderMap(route, geom, color) {
+  if (routeLayer) map.removeLayer(routeLayer);
+  if (markersLayer) map.removeLayer(markersLayer);
+  markersLayer = L.layerGroup().addTo(map);
+  routeLayer = L.geoJSON({type:"Feature",geometry:geom,properties:{}}, {
+    style: { color, weight: 4, opacity: .88, lineCap: "round" }
+  }).addTo(map);
+  map.fitBounds(routeLayer.getBounds(), { padding: [40,40] });
+  route.forEach((stop, i) => {
+    const isStart = i===0;
+    const m = L.marker([stop.lat, stop.lon], { icon: makeIcon(i, isStart) }).addTo(markersLayer);
+    const leg = i>0 ? `<div class="popup-row">Tramo: <span>${stop.walk_from_prev_m} m · ~${stop.walk_from_prev_min} min</span></div>` : "";
+    const prio = stop.prioridad && stop.prioridad!=="—" ? `<span class="badge ${stop.prioridad.toLowerCase()}">${stop.prioridad}</span>` : "";
+    m.bindPopup(`
+      <div class="popup-title">${isStart?"▶ INICIO":"#"+i+" · "+stop.name}</div>
+      <div class="popup-row">Marca: <span>${stop.brand}</span> ${prio}</div>
+      <div class="popup-row">Dirección: <span>${stop.addr}</span></div>
+      <div class="popup-row">Coords: <span>${stop.coord}</span></div>
+      ${leg}
+      <div class="popup-link"><a href="${stop.maps}" target="_blank" rel="noopener">Abrir en Google Maps →</a></div>
+      <div class="popup-link"><a href="${gmapsCoords(stop)}" target="_blank" rel="noopener">Pin exacto →</a></div>
+    `);
+  });
+}
 
-// Sidebar list
-const sidebar = document.getElementById("sidebar-stops");
-ROUTE.forEach((s, i) => {
-  const li = document.createElement("li");
-  li.innerHTML = `<span class="num${i===0?" start-num":""}">${i===0?"▶":i}</span><span>${s.name}${i>0?" · "+s.walk_from_prev_m+"m":""}</span><a href="${gmapsSearch(s)}" target="_blank" rel="noopener">Maps</a>`;
-  sidebar.appendChild(li);
-});
+function renderSidebar(route, mode) {
+  const meta = META[mode];
+  document.getElementById("sidebar-title").textContent = mode==="foot" ? "Ruta A — Visita a pie" : "Ruta B — Visita en auto";
+  document.getElementById("sidebar-desc").innerHTML = mode==="foot"
+    ? `<strong>${route.length-1} agencias</strong> Alta+Media dentro de 1.2 km. Corredor Av. Estado de México sur→norte + Mini Cooper y Toyota. Total <strong>${meta.dist.toLocaleString()} m (~${meta.min} min)</strong> a pie.`
+    : `<strong>${route.length-1} agencias</strong> Alta+Media que requieren auto por distancia. Cubre BMW Izar, cluster Chevrolet/Isuzu, Vialidad Metepec (Audi/Volvo/GMC/BAIC), sur Kia/NISSAN y Ford Sánchez. Total <strong>${meta.dist.toLocaleString()} m (~${meta.min} min)</strong> en vehículo.`;
+  document.getElementById("leg-route-foot").style.display = mode==="foot"?"":"none";
+  document.getElementById("leg-route-car").style.display = mode==="car"?"":"none";
+  document.getElementById("leg-route-car-lbl").style.display = mode==="car"?"":"none";
+  const ul = document.getElementById("sidebar-stops");
+  ul.innerHTML = "";
+  route.forEach((s,i) => {
+    const li = document.createElement("li");
+  const badge = s.prioridad && s.prioridad!=="—" ? ` <span class="badge ${s.prioridad.toLowerCase()}">${s.prioridad[0]}</span>` : "";
+    li.innerHTML = `<span class="num${i===0?" start-num":""}">${i===0?"▶":i}</span><span>${s.name}${badge}${i>0?" · "+s.walk_from_prev_m+"m":""}</span><a href="${s.maps}" target="_blank" rel="noopener">Maps</a>`;
+    ul.appendChild(li);
+  });
+}
 
-// Table
-const tbody = document.getElementById("stops-table");
-ROUTE.forEach((s, i) => {
+function renderRouteTable(route, mode) {
+  document.getElementById("route-table-title").textContent = mode==="foot" ? "Paradas Ruta A — detalle táctico" : "Paradas Ruta B — detalle táctico";
+  const tb = document.getElementById("route-table");
+  tb.innerHTML = "";
+  route.forEach((s,i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${i===0?"▶ 0":i}</td><td>${s.name}</td><td>${s.brand}</td>
+      <td>${s.prioridad!=="—"?`<span class="badge ${s.prioridad.toLowerCase()}">${s.prioridad}</span>`:"—"}</td>
+      <td>${s.addr}</td><td style="color:var(--route)">${s.coord}</td>
+      <td>${i===0?"—":s.walk_from_prev_m+" m"}</td>
+      <td>${i===0?"—":"~"+s.walk_from_prev_min+" min"}</td>
+      <td><a href="${s.maps}" target="_blank" rel="noopener">Maps</a> · <a href="${gmapsCoords(s)}" target="_blank" rel="noopener">Pin</a></td>`;
+    tb.appendChild(tr);
+  });
+}
+
+function switchRoute(mode) {
+  activeRoute = mode;
+  document.getElementById("tab-foot").classList.toggle("active", mode==="foot");
+  document.getElementById("tab-car").classList.toggle("active", mode==="car");
+  const route = mode==="foot" ? ROUTE_FOOT : ROUTE_CAR;
+  const geom  = mode==="foot" ? GEOM_FOOT  : GEOM_CAR;
+  const color = META[mode].color;
+  document.getElementById("gmaps-route-link").href = gmapsRouteUrl(route, META[mode].profile);
+  renderMap(route, geom, color);
+  renderSidebar(route, mode);
+  renderRouteTable(route, mode);
+}
+
+// Inventory (all opportunities sorted: priority, then mode pie first, then distance)
+const prioOrd = {"Alta":0,"Media":1};
+const modoOrd = {"pie":0,"auto":1};
+INVENTORY.sort((a,b) => prioOrd[a.prioridad]-prioOrd[b.prioridad] || modoOrd[a.modo]-modoOrd[b.modo] || a.dist_m-b.dist_m);
+const invTb = document.getElementById("inventory-table");
+INVENTORY.forEach((s,i) => {
   const tr = document.createElement("tr");
-  const mapsUrl = gmapsSearch(s);
   tr.innerHTML = `
-    <td>${i === 0 ? "▶ 0" : i}</td>
-    <td>${s.name}</td>
-    <td>${s.brand}</td>
-    <td>${s.addr}</td>
+    <td>${i+1}</td><td>${s.name}</td><td>${s.brand}</td>
+    <td><span class="badge ${s.prioridad.toLowerCase()}">${s.prioridad}</span></td>
+    <td><span class="badge ${s.modo}">${s.modo==="pie"?"A pie":"Auto"}</span></td>
+    <td>${s.dist_m} m</td><td>${s.addr}</td>
     <td style="color:var(--route)">${s.coord}</td>
-    <td>${i === 0 ? "—" : s.walk_from_prev_m + " m"}</td>
-    <td>${i === 0 ? "—" : "~" + s.walk_from_prev_min + " min"}</td>
-    <td><a href="${mapsUrl}" target="_blank" rel="noopener">Maps</a> · <a href="${gmapsCoords(s)}" target="_blank" rel="noopener">Pin</a></td>
-  `;
-  tbody.appendChild(tr);
+    <td><a href="${s.maps}" target="_blank" rel="noopener">Maps</a> · <a href="${gmapsCoords(s)}" target="_blank" rel="noopener">Pin</a></td>`;
+  invTb.appendChild(tr);
 });
+
+map = L.map("map",{zoomControl:true}).setView([19.266,-99.628],13);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+  attribution:"&copy; OSM &copy; CARTO", subdomains:"abcd", maxZoom:19
+}).addTo(map);
+switchRoute("foot");
 </script>
 </body>
 </html>
