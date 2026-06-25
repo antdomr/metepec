@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GEOINT Dark — Ruta Agencias Automotrices · San Francisco Coaxusco</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #0a0e14;
+      --panel: #121820;
+      --panel2: #1a2230;
+      --border: #2a3544;
+      --text: #dce6f0;
+      --muted: #7d8fa3;
+      --accent: #3dffa8;
+      --route: #00e5ff;
+      --start: #ff4757;
+      --marker: #ffa502;
+      --grid: rgba(61,255,168,0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "SF Mono", "Cascadia Code", "Fira Code", ui-monospace, monospace;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 13px;
+    }
+    header {
+      padding: 1.1rem 1.4rem;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #0f1520 0%, var(--bg) 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, var(--grid) 2px, var(--grid) 4px);
+      pointer-events: none;
+    }
+    header h1 {
+      font-size: 1.05rem; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--accent);
+    }
+    header .sub { color: var(--muted); font-size: 0.78rem; margin-top: 0.3rem; letter-spacing: 0.04em; }
+    header .coords { color: var(--route); font-size: 0.72rem; margin-top: 0.2rem; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.6rem;
+      padding: 0.85rem 1.4rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.55rem 0.75rem;
+    }
+    .kpi .lbl { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+    .kpi .val { font-size: 1.25rem; font-weight: 700; margin-top: 0.1rem; color: var(--accent); }
+    .kpi .val.cyan { color: var(--route); }
+    .kpi .val.red { color: var(--start); }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      min-height: 540px;
+    }
+    #map {
+      height: 540px;
+      width: 100%;
+      background: #0d1117;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 0.9rem;
+      overflow-y: auto;
+      max-height: 540px;
+    }
+    .sidebar h3 {
+      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--accent); margin-bottom: 0.55rem; padding-bottom: 0.3rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar p { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.85rem; }
+    .sidebar p strong { color: var(--text); }
+    .legend-item {
+      display: flex; align-items: center; gap: 0.45rem;
+      margin-bottom: 0.4rem; font-size: 0.75rem;
+    }
+    .swatch {
+      width: 14px; height: 14px; border-radius: 2px; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .swatch.start { background: var(--start); box-shadow: 0 0 8px var(--start); }
+    .swatch.stop { background: var(--marker); box-shadow: 0 0 6px var(--marker); }
+    .swatch.route { background: var(--route); height: 3px; box-shadow: 0 0 6px var(--route); }
+    .stops-list { list-style: none; margin-top: 0.75rem; }
+    .stops-list li {
+      font-size: 0.72rem; padding: 0.35rem 0;
+      border-bottom: 1px solid var(--border);
+      display: flex; gap: 0.4rem; align-items: flex-start;
+    }
+    .stops-list .num {
+      background: var(--panel2); border: 1px solid var(--border);
+      border-radius: 3px; min-width: 1.4rem; text-align: center;
+      font-weight: 700; color: var(--marker); font-size: 0.68rem; padding: 0.1rem 0;
+    }
+    .stops-list .num.start-num { color: var(--start); border-color: var(--start); }
+    .section { padding: 1.1rem 1.4rem; border-bottom: 1px solid var(--border); }
+    .section h2 {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--accent); margin-bottom: 0.75rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+    th, td { padding: 0.5rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; text-transform: uppercase; font-size: 0.65rem; letter-spacing: 0.06em; }
+    tr:hover td { background: rgba(0,229,255,0.04); }
+    a { color: var(--route); text-decoration: none; }
+    a:hover { text-decoration: underline; color: var(--accent); }
+    .popup-link { margin-top: 0.45rem; font-size: 0.72rem; }
+    .gmaps-btn {
+      display: inline-block; margin-top: 0.5rem; padding: 0.35rem 0.65rem;
+      background: var(--panel2); border: 1px solid var(--border); border-radius: 4px;
+      font-size: 0.7rem; color: var(--route); letter-spacing: 0.03em;
+    }
+    .gmaps-btn:hover { border-color: var(--route); text-decoration: none; }
+    .stops-list a { font-size: 0.68rem; margin-left: auto; white-space: nowrap; }
+    .notes { padding: 0.9rem 1.4rem 1.5rem; font-size: 0.7rem; color: var(--muted); }
+    .leaflet-popup-content-wrapper {
+      background: var(--panel); color: var(--text);
+      border: 1px solid var(--border); border-radius: 4px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6); font-family: inherit;
+    }
+    .leaflet-popup-tip { background: var(--panel); }
+    .leaflet-popup-content { margin: 0.65rem 0.75rem; font-size: 0.78rem; }
+    .popup-title { font-weight: 700; color: var(--accent); margin-bottom: 0.3rem; }
+    .popup-row { color: var(--muted); margin-bottom: 0.15rem; }
+    .popup-row span { color: var(--text); }
+    .num-marker {
+      background: var(--marker); color: #0a0e14; font-weight: 800;
+      border: 2px solid #fff; border-radius: 50%; text-align: center;
+      font-size: 11px; line-height: 22px; width: 24px; height: 24px;
+      box-shadow: 0 0 10px rgba(255,165,2,0.5);
+    }
+    .num-marker.start {
+      background: var(--start); color: #fff;
+      box-shadow: 0 0 12px rgba(255,71,87,0.6); width: 28px; height: 28px; line-height: 24px;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { max-height: none; border-left: none; border-top: 1px solid var(--border); }
+      #map { height: 380px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>◈ GEOINT Dark · Ruta Peatonal Agencias Automotrices</h1>
+  <p class="sub">San Francisco Coaxusco, Metepec · Estado de México · CP 52158</p>
+  <p class="coords">ORIGEN: Av. Lic. Benito Juárez García 19 · 19.26500, -99.62500 · <a href="https://www.google.com/maps/search/Av.+Lic.+Benito+Ju%C3%A1rez+Garc%C3%ADa+19+San+Francisco+Coaxusco+52158" target="_blank" rel="noopener">Google Maps</a></p>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><div class="lbl">Agencias en ruta</div><div class="val">9</div></div>
+  <div class="kpi"><div class="lbl">Distancia total</div><div class="val cyan">4,907 m</div></div>
+  <div class="kpi"><div class="lbl">Tiempo caminando</div><div class="val cyan">~58.8 min</div></div>
+  <div class="kpi"><div class="lbl">Corredor</div><div class="val" style="font-size:0.85rem">Av. Estado de México</div></div>
+  <div class="kpi"><div class="lbl">Velocidad ref.</div><div class="val" style="font-size:0.85rem">5 km/h peatonal</div></div>
+  <div class="kpi"><div class="lbl">Navegación</div><div class="val" style="font-size:0.78rem"><a href="#" id="gmaps-route-link">Ruta completa →</a></div></div>
+</div>
+
+<div class="layout">
+  <div id="map"></div>
+  <aside class="sidebar">
+    <h3>Resumen ejecutivo</h3>
+    <p>
+      Desde <strong>Av. Lic. Benito Juárez García 19</strong> (San Francisco Coaxusco) se detectaron
+      <strong>32 concesionarios</strong> en radio 3.5 km (OSM/Overpass). Para una visita peatonal viable
+      se seleccionaron <strong>9 agencias</strong> del <strong>corredor Av. Estado de México</strong>
+      (Metepec–Toluca): marcas premium y volumen en línea continua, sin rodeos a Vialidad Metepec ni
+      Nissan Díaz Mirón.
+    </p>
+    <p>
+      Ruta optimizada <strong>sur → norte</strong> por el corredor: Mercedes-Benz HAUS → VW/SEAT →
+      Volvo → coreanos/europeos → Honda/Ford → Mitsubishi. Recorrido total
+      <strong>4,907 m (~58.8 min)</strong> a pie.
+    </p>
+    <h3>Leyenda</h3>
+    <div class="legend-item"><span class="swatch start"></span> Punto de inicio (0)</div>
+    <div class="legend-item"><span class="swatch stop"></span> Parada numerada (agencia)</div>
+    <div class="legend-item"><span class="swatch route"></span> Ruta peatonal OSRM</div>
+    <h3 style="margin-top:0.85rem">Orden de visita</h3>
+    <ul class="stops-list" id="sidebar-stops"></ul>
+  </aside>
+</div>
+
+<div class="section">
+  <h2>Paradas ordenadas — detalle táctico</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>Agencia</th><th>Marca</th><th>Dirección</th>
+        <th>Coordenadas</th><th>Tramo anterior</th><th>Tiempo tramo</th><th>Google Maps</th>
+      </tr>
+    </thead>
+    <tbody id="stops-table"></tbody>
+  </table>
+</div>
+
+<div class="notes">
+  <strong>Fuentes y criterios:</strong> OpenStreetMap (Overpass API, shop=car) · Geocodificación CP 52158 (Nominatim) ·
+  Ruta peatonal OSRM foot profile · Excluidos: talleres, refaccionarias, autolavados, lotes sin nombre, seminuevos aislados,
+  puntos &gt;1.5 km fuera del corredor principal. Coordenadas de inicio: aproximación por CP (Benito Juárez García 19 no indexado en OSM).
+  Validar en campo antes de navegación.
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const ROUTE = [
+  {"name":"Punto de inicio","brand":"INICIO","lat":19.265,"lon":-99.625,"addr":"Av. Lic. Benito Juárez García 19, San Francisco Coaxusco, 52158, Méx.","walk_from_prev_m":0,"walk_from_prev_min":0,"coord":"19.26500, -99.62500","maps":"https://www.google.com/maps/search/Av.+Lic.+Benito+Ju%C3%A1rez+Garc%C3%ADa+19+San+Francisco+Coaxusco+52158"},
+  {"name":"Mercedes-Benz HAUS","brand":"Mercedes-Benz","lat":19.2604479,"lon":-99.6271387,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":739,"walk_from_prev_min":8.9,"coord":"19.26045, -99.62714","maps":"https://www.google.com/maps/search/Mercedes-Benz+HAUS+Av+Estado+de+M%C3%A9xico+Metepec"},
+  {"name":"Volkswagen Metepec","brand":"Volkswagen","lat":19.2625277,"lon":-99.6300996,"addr":"Av. Estado de México s/n, Metepec, Edo. Méx.","walk_from_prev_m":565,"walk_from_prev_min":6.8,"coord":"19.26253, -99.63010","maps":"https://www.google.com/maps/search/Volkswagen+Metepec+Av+Estado+de+M%C3%A9xico"},
+  {"name":"SEAT Metepec","brand":"SEAT","lat":19.2631417,"lon":-99.6304396,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":309,"walk_from_prev_min":3.7,"coord":"19.26314, -99.63044","maps":"https://www.google.com/maps/search/SEAT+Metepec+Av+Estado+de+M%C3%A9xico"},
+  {"name":"Volvo Metepec","brand":"Volvo","lat":19.26838,"lon":-99.62787,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":1339,"walk_from_prev_min":16.1,"coord":"19.26838, -99.62787","maps":"https://www.google.com/maps/search/Volvo+Metepec+Av+Estado+de+M%C3%A9xico"},
+  {"name":"Hyundai Metepec","brand":"Hyundai","lat":19.26835,"lon":-99.62817,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":741,"walk_from_prev_min":8.9,"coord":"19.26835, -99.62817","maps":"https://www.google.com/maps/search/Hyundai+Metepec+Av+Estado+de+M%C3%A9xico"},
+  {"name":"Renault Metepec","brand":"Renault","lat":19.26939,"lon":-99.62894,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":227,"walk_from_prev_min":2.7,"coord":"19.26939, -99.62894","maps":"https://www.google.com/maps/search/Renault+Metepec+Av+Estado+de+M%C3%A9xico"},
+  {"name":"Honda Metepec","brand":"Honda","lat":19.27004,"lon":-99.62949,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":666,"walk_from_prev_min":8.0,"coord":"19.27004, -99.62949","maps":"https://www.google.com/maps/search/Honda+Metepec+Av+Estado+de+M%C3%A9xico"},
+  {"name":"Ford Metepec","brand":"Ford","lat":19.27017,"lon":-99.62996,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":60,"walk_from_prev_min":0.7,"coord":"19.27017, -99.62996","maps":"https://www.google.com/maps/search/Ford+Metepec+Av+Estado+de+M%C3%A9xico"},
+  {"name":"Mitsubishi Metepec","brand":"Mitsubishi","lat":19.27206,"lon":-99.63076,"addr":"Av. Estado de México, Metepec, Edo. Méx.","walk_from_prev_m":262,"walk_from_prev_min":3.1,"coord":"19.27206, -99.63076","maps":"https://www.google.com/maps/search/Mitsubishi+Metepec+Av+Estado+de+M%C3%A9xico"}
+];
+const ROUTE_GEOM = {"coordinates": [[-99.625004, 19.264949], [-99.626401, 19.265052], [-99.626474, 19.265061], [-99.626561, 19.265083], [-99.626572, 19.264962], [-99.62659, 19.264677], [-99.626618, 19.264302], [-99.626636, 19.263927], [-99.626657, 19.263577], [-99.626682, 19.263217], [-99.626701, 19.262943], [-99.626706, 19.262872], [-99.626737, 19.26249], [-99.626822, 19.261395], [-99.626834, 19.261293], [-99.626849, 19.261162], [-99.626889, 19.260607], [-99.626894, 19.260543], [-99.626921, 19.260268], [-99.627013, 19.260206], [-99.627039, 19.260201], [-99.627074, 19.26021], [-99.627237, 19.260329], [-99.627325, 19.260394], [-99.627368, 19.260336], [-99.627418, 19.260273], [-99.627512, 19.260335], [-99.627554, 19.26036], [-99.627814, 19.260533], [-99.627863, 19.260566], [-99.627891, 19.260585], [-99.628027, 19.260578], [-99.628716, 19.261046], [-99.628909, 19.261174], [-99.630393, 19.262163], [-99.630338, 19.262247], [-99.630149, 19.262515], [-99.630124, 19.262544], [-99.630098, 19.262574], [-99.63004, 19.262638], [-99.629991, 19.262677], [-99.629909, 19.26271], [-99.629904, 19.262496], [-99.629909, 19.26271], [-99.629991, 19.262677], [-99.63004, 19.262638], [-99.630098, 19.262574], [-99.630124, 19.262544], [-99.630124, 19.262544], [-99.630149, 19.262515], [-99.630338, 19.262247], [-99.631107, 19.262779], [-99.630446, 19.263625], [-99.630361, 19.263573], [-99.630333, 19.263557], [-99.630555, 19.263282], [-99.630555, 19.263282], [-99.630333, 19.263557], [-99.630361, 19.263573], [-99.630446, 19.263625], [-99.630366, 19.263753], [-99.630306, 19.263885], [-99.630286, 19.263984], [-99.630268, 19.264902], [-99.630274, 19.26515], [-99.630264, 19.265408], [-99.630204, 19.26623], [-99.630207, 19.266386], [-99.630219, 19.266476], [-99.630252, 19.266571], [-99.630628, 19.266885], [-99.630714, 19.266982], [-99.630752, 19.267049], [-99.630776, 19.267129], [-99.630781, 19.267208], [-99.630751, 19.267663], [-99.630658, 19.268954], [-99.630645, 19.269142], [-99.63064, 19.269218], [-99.630609, 19.269338], [-99.630587, 19.269474], [-99.630579, 19.26958], [-99.630547, 19.269926], [-99.630506, 19.270346], [-99.630477, 19.270571], [-99.630421, 19.270947], [-99.6304, 19.271059], [-99.630389, 19.271119], [-99.630232, 19.270973], [-99.62998, 19.27076], [-99.629977, 19.270757], [-99.629869, 19.270719], [-99.629563, 19.270438], [-99.629233, 19.27013], [-99.629033, 19.269945], [-99.628919, 19.269839], [-99.628779, 19.269709], [-99.628449, 19.269403], [-99.628391, 19.269349], [-99.628246, 19.269216], [-99.628004, 19.268991], [-99.627694, 19.268699], [-99.627707, 19.268569], [-99.627717, 19.268373], [-99.62773, 19.268131], [-99.627749, 19.268132], [-99.627768, 19.268126], [-99.627776, 19.268118], [-99.627779, 19.268108], [-99.627792, 19.267995], [-99.627848, 19.267409], [-99.627819, 19.267389], [-99.627788, 19.267375], [-99.627759, 19.267374], [-99.62773, 19.267378], [-99.627702, 19.267395], [-99.627665, 19.267955], [-99.627663, 19.268016], [-99.627668, 19.268045], [-99.627679, 19.268081], [-99.627699, 19.268113], [-99.62773, 19.268131], [-99.627707, 19.268569], [-99.627694, 19.268699], [-99.628004, 19.268991], [-99.628162, 19.267008], [-99.628157, 19.266984], [-99.628111, 19.266954], [-99.628039, 19.266816], [-99.628111, 19.266954], [-99.628157, 19.266984], [-99.628162, 19.267008], [-99.628056, 19.268342], [-99.628004, 19.268991], [-99.628246, 19.269216], [-99.628391, 19.269349], [-99.628449, 19.269403], [-99.628484, 19.269148], [-99.628496, 19.269044], [-99.628871, 19.269076], [-99.628969, 19.269084], [-99.629178, 19.269102], [-99.629199, 19.269099], [-99.629214, 19.269091], [-99.629224, 19.269076], [-99.629229, 19.269054], [-99.6293, 19.268164], [-99.629293, 19.268107], [-99.629278, 19.268072], [-99.629248, 19.26803], [-99.628986, 19.267795], [-99.628752, 19.267577], [-99.628727, 19.267566], [-99.628683, 19.267549], [-99.628664, 19.267559], [-99.628649, 19.267582], [-99.628506, 19.268953], [-99.628426, 19.269038], [-99.628414, 19.269145], [-99.628391, 19.269349], [-99.628449, 19.269403], [-99.628779, 19.269709], [-99.628919, 19.269839], [-99.629033, 19.269945], [-99.629233, 19.27013], [-99.629563, 19.270438], [-99.629675, 19.270297], [-99.629718, 19.27022], [-99.629735, 19.270121], [-99.629732, 19.270022], [-99.629667, 19.269972], [-99.629656, 19.269953], [-99.62964, 19.269926], [-99.629649, 19.26986], [-99.629671, 19.269822], [-99.629728, 19.269808], [-99.629726, 19.269832], [-99.629732, 19.270022], [-99.629801, 19.27013], [-99.629801, 19.27013], [-99.629762, 19.270186], [-99.629718, 19.27022], [-99.629675, 19.270297], [-99.629563, 19.270438], [-99.629869, 19.270719], [-99.629908, 19.270814], [-99.630152, 19.271025], [-99.63037, 19.271224], [-99.630466, 19.27133], [-99.630494, 19.271362], [-99.630514, 19.271389], [-99.630527, 19.271412], [-99.630533, 19.271429], [-99.630533, 19.271446], [-99.630519, 19.271649], [-99.630504, 19.272043]], "type": "LineString"};
+const TOTAL_M = 4907;
+const TOTAL_MIN = 58.8;
+
+function gmapsSearch(stop) {
+  if (stop.maps) return stop.maps;
+  const q = encodeURIComponent(`${stop.name} ${stop.addr}`);
+  return `https://www.google.com/maps/search/?api=1&query=${q}`;
+}
+
+function gmapsCoords(stop) {
+  return `https://www.google.com/maps?q=${stop.lat},${stop.lon}`;
+}
+
+function gmapsRouteUrl() {
+  const origin = `${ROUTE[0].lat},${ROUTE[0].lon}`;
+  const dest = `${ROUTE[ROUTE.length - 1].lat},${ROUTE[ROUTE.length - 1].lon}`;
+  const waypoints = ROUTE.slice(1, -1).map(s => `${s.lat},${s.lon}`).join("|");
+  return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&waypoints=${waypoints}&travelmode=walking`;
+}
+
+document.getElementById("gmaps-route-link").href = gmapsRouteUrl();
+
+const map = L.map("map", { zoomControl: true }).setView([19.266, -99.628], 14);
+
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+  attribution: '&copy; OSM &copy; CARTO',
+  subdomains: "abcd",
+  maxZoom: 19
+}).addTo(map);
+
+// Ruta peatonal (OSRM foot profile)
+const routeLine = L.geoJSON({ type: "Feature", geometry: ROUTE_GEOM, properties: {} }, {
+  style: {
+    color: "#00e5ff",
+    weight: 4,
+    opacity: 0.85,
+    dashArray: null,
+    lineCap: "round",
+    lineJoin: "round"
+  }
+}).addTo(map);
+map.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
+
+function makeIcon(n, isStart) {
+  return L.divIcon({
+    className: "",
+    html: `<div class="num-marker${isStart ? " start" : ""}">${isStart ? "▶" : n}</div>`,
+    iconSize: isStart ? [28, 28] : [24, 24],
+    iconAnchor: isStart ? [14, 14] : [12, 12]
+  });
+}
+
+ROUTE.forEach((stop, i) => {
+  const isStart = i === 0;
+  const marker = L.marker([stop.lat, stop.lon], { icon: makeIcon(i, isStart) }).addTo(map);
+  const legInfo = i > 0
+    ? `<div class="popup-row">Desde parada ${i-1}: <span>${stop.walk_from_prev_m} m · ~${stop.walk_from_prev_min} min</span></div>`
+    : "";
+  const mapsUrl = gmapsSearch(stop);
+  marker.bindPopup(`
+    <div class="popup-title">${isStart ? "▶ INICIO" : "#" + i + " · " + stop.name}</div>
+    <div class="popup-row">Marca: <span>${stop.brand}</span></div>
+    <div class="popup-row">Dirección: <span>${stop.addr}</span></div>
+    <div class="popup-row">Coords: <span>${stop.coord}</span></div>
+    ${legInfo}
+    <div class="popup-link"><a href="${mapsUrl}" target="_blank" rel="noopener">Abrir en Google Maps →</a></div>
+    <div class="popup-link"><a href="${gmapsCoords(stop)}" target="_blank" rel="noopener">Ver pin exacto (coords) →</a></div>
+  `);
+});
+
+// Sidebar list
+const sidebar = document.getElementById("sidebar-stops");
+ROUTE.forEach((s, i) => {
+  const li = document.createElement("li");
+  li.innerHTML = `<span class="num${i===0?" start-num":""}">${i===0?"▶":i}</span><span>${s.name}${i>0?" · "+s.walk_from_prev_m+"m":""}</span><a href="${gmapsSearch(s)}" target="_blank" rel="noopener">Maps</a>`;
+  sidebar.appendChild(li);
+});
+
+// Table
+const tbody = document.getElementById("stops-table");
+ROUTE.forEach((s, i) => {
+  const tr = document.createElement("tr");
+  const mapsUrl = gmapsSearch(s);
+  tr.innerHTML = `
+    <td>${i === 0 ? "▶ 0" : i}</td>
+    <td>${s.name}</td>
+    <td>${s.brand}</td>
+    <td>${s.addr}</td>
+    <td style="color:var(--route)">${s.coord}</td>
+    <td>${i === 0 ? "—" : s.walk_from_prev_m + " m"}</td>
+    <td>${i === 0 ? "—" : "~" + s.walk_from_prev_min + " min"}</td>
+    <td><a href="${mapsUrl}" target="_blank" rel="noopener">Maps</a> · <a href="${gmapsCoords(s)}" target="_blank" rel="noopener">Pin</a></td>
+  `;
+  tbody.appendChild(tr);
+});
+</script>
+</body>
+</html>
